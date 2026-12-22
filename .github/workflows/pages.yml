@@ -1,0 +1,42 @@
+# Publica la demo (sin base de datos real) en GitHub Pages en cada push a main.
+name: Publicar demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # La app vive en /<nombre-del-repo>/
+      - run: npm run build:demo
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+      # GitHub Pages no conoce las rutas de React: 404.html = index.html
+      - run: cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: despliegue
+        uses: actions/deploy-pages@v4
