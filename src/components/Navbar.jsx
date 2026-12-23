@@ -6,50 +6,53 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
-import { MARCA, ZONAS, textoEnvio } from '../config/marca';
+import { MARCA } from '../config/marca';
 import { IconoBolsa, IconoCorazon } from './Iconos';
 import Logo from './Logo';
 
-function SelectorZona({ currentZone, onChangeZone }) {
+// Botón de entrega: muestra la dirección del cliente (no la ciudad ni tiempos;
+// el tiempo de entrega se confirma después de consultar a las tiendas).
+function SelectorEntrega({ entrega, currentZone }) {
     const [abierto, setAbierto] = useState(false);
+    const navigate = useNavigate();
+    const direccion = entrega?.direccion?.trim();
+    // En la barra va solo la primera parte (p. ej. «Cortijos de Oriente»)
+    const corta = direccion ? direccion.split(',')[0] : 'Agregar dirección';
+
     return (
-        <div className="relative shrink-0">
+        <div className="relative shrink-0 min-w-0">
             <button
                 onClick={() => setAbierto(!abierto)}
                 aria-expanded={abierto}
-                title={`Entregar en ${currentZone.nombre}`}
-                className="h-10 flex items-center gap-1.5 rounded-full bg-gray-100 hover:bg-gray-200 px-3 sm:px-4 text-[14px] font-semibold transition"
+                title={direccion ? `Entregar en ${direccion}` : 'Agregar dirección de entrega'}
+                className="h-10 max-w-[45vw] sm:max-w-64 flex items-center gap-1.5 rounded-full bg-gray-100 hover:bg-gray-200 px-3 sm:px-4 text-[14px] font-semibold transition"
             >
                 <span aria-hidden>📍</span>
-                <span className="hidden sm:inline truncate">{currentZone.nombre}</span>
+                <span className="truncate">{corta}</span>
                 <span aria-hidden className="text-[10px]">▼</span>
             </button>
             {abierto && (
-                <div className="absolute right-0 top-full mt-2 w-72 max-w-[90vw] bg-white rounded-2xl shadow-xl border border-gray-200 p-1.5 z-50">
-                    <p className="px-3 py-2 text-[12px] text-gray-500">Zona de entrega</p>
-                    {ZONAS.map((zona) => {
-                        const activa = currentZone.id === zona.id;
-                        return (
-                            <button
-                                key={zona.id}
-                                onClick={() => { onChangeZone(zona); setAbierto(false); }}
-                                className={`w-full text-left px-3 py-2.5 rounded-xl text-[14px] flex items-center justify-between transition ${activa ? 'bg-indigo-50 text-cobalto' : 'hover:bg-gray-100'}`}
-                            >
-                                <span>
-                                    <span className="block font-semibold">{zona.nombre}</span>
-                                    <span className="block text-[12px] text-gray-500">{zona.tiempo} · envío {textoEnvio(zona)}</span>
-                                </span>
-                                {activa && <span aria-hidden>✓</span>}
-                            </button>
-                        );
-                    })}
+                <div className="absolute right-0 top-full mt-2 w-72 max-w-[90vw] bg-white rounded-2xl shadow-xl border border-gray-200 p-4 z-50">
+                    <p className="text-[12px] text-gray-500">Entregar en</p>
+                    <p className="mt-1 text-[14px] font-semibold leading-snug">
+                        {direccion || 'Todavía no has indicado tu dirección'}
+                    </p>
+                    {direccion && currentZone?.aCoordinar && (
+                        <p className="mt-1 text-[12px] text-gray-500">Envío nacional, se coordina con la tienda.</p>
+                    )}
+                    <button
+                        onClick={() => { setAbierto(false); navigate('/bienvenida'); }}
+                        className="mt-3 w-full h-10 rounded-full bg-cobalto text-white text-[14px] font-semibold hover:opacity-90 transition"
+                    >
+                        {direccion ? 'Cambiar dirección' : 'Agregar dirección'}
+                    </button>
                 </div>
             )}
         </div>
     );
 }
 
-export default function Navbar({ currentZone, onChangeZone, onAbrirMenu }) {
+export default function Navbar({ currentZone, entrega, onAbrirMenu }) {
     const { totalItems = 0, wishlist = [], searchTerm = '', setSearchTerm } = useCart() || {};
     const { pathname } = useLocation();
     const navigate = useNavigate();
@@ -82,7 +85,7 @@ export default function Navbar({ currentZone, onChangeZone, onAbrirMenu }) {
                 </div>
 
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <SelectorZona currentZone={currentZone} onChangeZone={onChangeZone} />
+                    <SelectorEntrega entrega={entrega} currentZone={currentZone} />
                     <Link to="/favoritos" className="relative hidden sm:flex w-10 h-10 rounded-full hover:bg-gray-100 items-center justify-center text-lg" title="Favoritos">
                         <IconoCorazon className="w-[22px] h-[22px]" />
                         <span className="sr-only">Favoritos</span>

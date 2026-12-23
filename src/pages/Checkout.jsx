@@ -275,7 +275,7 @@ export default function Checkout({ entrega }) {
                                 >
                                     {ZONAS.map((z) => (
                                         <option key={z.id} value={z.id}>
-                                            {z.nombre} — {textoEnvio(z)} · {z.tiempo}
+                                            {z.nombre} — envío {textoEnvio(z)}
                                         </option>
                                     ))}
                                 </select>

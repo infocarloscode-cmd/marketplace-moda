@@ -55,11 +55,6 @@ function Rutas() {
         setEntrega(nueva);
         navegar('/');
     };
-    const cambiarZona = (zona) => {
-        const nueva = { zonaId: zona.id, direccion: entrega?.zonaId === zona.id ? entrega.direccion : '' };
-        guardarEntrega(nueva);
-        setEntrega(nueva);
-    };
 
     const enEntrada = pathname === '/bienvenida';
     useEffect(() => { if (enEntrada) marcarBienvenidaVista(); }, [enEntrada]);
@@ -80,7 +75,7 @@ function Rutas() {
     return (
         <div className="min-h-screen flex flex-col bg-white text-tinta font-sans antialiased w-full">
             <AvisoDemo />
-            <Navbar currentZone={currentZone} onChangeZone={cambiarZona} onAbrirMenu={() => setMenuAbierto(true)} />
+            <Navbar currentZone={currentZone} entrega={entrega} onAbrirMenu={() => setMenuAbierto(true)} />
             <div className="flex-1 flex w-full">
             <MenuLateral abierto={menuAbierto} onCerrar={() => setMenuAbierto(false)} />
             <div className="flex-1 min-w-0 flex flex-col">

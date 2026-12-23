@@ -40,7 +40,6 @@ export default function StoreCard({ store, productCount, previewProducts = [], t
                     {store.rating != null
                         ? <><span className="font-semibold text-tinta">{store.rating.toFixed(1)}★</span>{store.reviewsCount ? ` (${store.reviewsCount})` : ''}</>
                         : 'Nueva'}
-                    {' · '}{store.deliveryTime || '30–60 min'}
                     {typeof productCount === 'number' && ` · ${productCount} prendas`}
                 </p>
                 {typeof tarifa === 'number' && <p className="text-[14px] text-gray-600"><Precio usd={tarifa} enLinea claseRef="text-gray-400" /> de envío</p>}

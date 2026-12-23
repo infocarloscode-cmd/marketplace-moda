@@ -6,14 +6,14 @@
  *    tiras de tiendas con flechas y tarjetas redondeadas.
  *  - Paleta de Le Flair Studios: gris lavanda claro, blanco, tinta casi negra
  *    y un único acento violeta eléctrico (con el rombo ◆ como detalle).
- *  - Letra grotesca compacta (Inter Tight) para todo, también los títulos.
+ *  - Letra Manrope (bordes redondeados y lisos) para todo, también los títulos.
  *
  * Se redefinen las escalas «indigo» y «gray» de Tailwind para que TODA la app
  * tome la identidad sin reescribir cada clase.
  */
 @theme {
-    --font-sans: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    --font-display: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+    --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
 
     --color-hueso: #f3f2f5;     /* fondo de la página */
     --color-lavanda: #e4e2e9;   /* bandas y fondos de foto */
@@ -59,8 +59,8 @@ body {
 .titular {
     font-family: var(--font-display);
     font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 0.95;
+    letter-spacing: -0.035em;
+    line-height: 1.02;
 }
 
 /* Tiras horizontales sin barra de desplazamiento visible */

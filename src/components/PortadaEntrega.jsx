@@ -260,7 +260,7 @@ export default function PortadaEntrega({ entrega, onListo }) {
             {/* Centro */}
             <div className="relative z-10 flex-1 flex flex-col justify-center w-full max-w-xl mx-auto px-4 pb-16 text-center">
                 <div className="flex justify-center"><Logo color="blanco" className="h-14 sm:h-16 drop-shadow" /></div>
-                <h1 className="titular text-[42px] sm:text-[64px] mt-3 drop-shadow">{MARCA.eslogan}</h1>
+                <h1 className="titular text-[40px] sm:text-[60px] mt-3 drop-shadow max-w-[13ch] mx-auto text-balance">{MARCA.eslogan}</h1>
                 <p className="text-[15px] text-white/85 mt-2 mb-8">Arma un solo pedido con prendas de varias tiendas y recíbelo sin salir de casa. Sin crear cuenta.</p>
 
                 <BuscadorDireccion inicial={entrega} onElegir={elegir} />
