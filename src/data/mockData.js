@@ -61,8 +61,8 @@ export const occasionsList = [
 // ==========================================
 // TIENDAS REALES AFILIADAS
 // ==========================================
-// Todavía no hay tiendas cargadas. El dataset ficticio original (10 tiendas,
-// 159 prendas) quedó guardado en mockData.sample.js como plantilla de formato
+// Todavía no hay tiendas cargadas. El catálogo de demostración (10 tiendas
+// con sus prendas) vive en mockData.sample.js y sirve de plantilla de formato
 // para cuando se carguen tiendas reales. Shape de cada tienda:
 //
 // {

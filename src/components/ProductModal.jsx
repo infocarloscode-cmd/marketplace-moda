@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+import Precio from './Precio';
 import { useCatalogo } from '../context/CatalogoContext';
 
 export default function ProductModal({ product, onClose }) {
@@ -93,7 +94,7 @@ export default function ProductModal({ product, onClose }) {
                             </h3>
 
                             <p className="text-xl font-semibold text-tinta">
-                                ${product.price.toFixed(2)}
+                                <Precio usd={product.price} enLinea />
                             </p>
 
                             {product.description && (
@@ -170,7 +171,7 @@ export default function ProductModal({ product, onClose }) {
                                     ? '✦ Agregado a la bolsa'
                                     : !selected
                                         ? 'Sin stock disponible'
-                                        : `Agregar a la bolsa · $${(product.price * quantity).toFixed(2)}`}
+                                        : <>Agregar a la bolsa · <Precio usd={product.price * quantity} enLinea claseRef="opacity-70" /></>}
                             </button>
                         </div>
                     </div>

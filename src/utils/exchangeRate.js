@@ -1,13 +1,13 @@
 // src/utils/exchangeRate.js
-// Tasa de cambio USD -> Bs para reflejar montos en Pago Móvil (Venezuela).
+// Tasa oficial del BCV (USD -> Bs). Los precios viven en dólares y se muestran en Bs.
 
 const ENDPOINTS = {
     oficial: 'https://ve.dolarapi.com/v1/dolares/oficial',
     paralelo: 'https://ve.dolarapi.com/v1/dolares/paralelo',
 };
 
-export async function fetchExchangeRate(source = 'paralelo') {
-    const url = ENDPOINTS[source] || ENDPOINTS.paralelo;
+export async function fetchExchangeRate(source = 'oficial') {
+    const url = ENDPOINTS[source] || ENDPOINTS.oficial;
     const res = await fetch(url);
     if (!res.ok) throw new Error('No se pudo obtener la tasa de cambio');
 

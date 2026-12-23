@@ -17,6 +17,7 @@ import { useSesion } from '../context/SesionContext';
 import { actualizarStock, cargarInventario, crearProducto, stockTotal, subirFoto, tallasPorCategoria } from '../lib/datos';
 import { formatBs } from '../utils/exchangeRate';
 import PedidosTienda, { usePedidosTienda } from '../components/PedidosTienda';
+import ReportesTienda from '../components/ReportesTienda';
 
 const input = 'w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-indigo-600 bg-gray-50 focus:bg-white';
 
@@ -76,8 +77,7 @@ function FilaInventario({ producto, onCambio }) {
 
 export default function Dashboard() {
     const {
-        exchangeRate, exchangeRateStatus, exchangeRateSource, setExchangeRateSource,
-        exchangeRateUpdatedAt, manualExchangeRate, setManualExchangeRate, refreshExchangeRate,
+        exchangeRate, exchangeRateStatus, exchangeRateUpdatedAt, refreshExchangeRate,
     } = useCart();
     const { setProductos } = useCatalogo();
     const { acceso, usuario, cerrarSesion, modoDemo } = useSesion();
@@ -104,7 +104,6 @@ export default function Dashboard() {
     const pedidosTienda = usePedidosTienda(activeId);
     const [pestana, setPestana] = useState('pedidos');
     const [busqueda, setBusqueda] = useState('');
-    const [manualRateInput, setManualRateInput] = useState('');
     const [notification, setNotification] = useState('');
 
     const prendaVacia = (categoria = 'Camisetas') => ({
@@ -240,7 +239,7 @@ export default function Dashboard() {
 
             {/* PESTAÑAS */}
             <div className="flex bg-gray-100 rounded-2xl p-1 text-xs font-black">
-                {[['pedidos', '🛵 Pedidos'], ['inventario', '📦 Stock'], ['publicar', '➕ Publicar'], ['tasa', '💱 Tasa']].map(([id, label]) => (
+                {[['pedidos', '🛵 Pedidos'], ['ventas', '📊 Ventas'], ['inventario', '📦 Stock'], ['publicar', '➕ Publicar'], ['tasa', '💱 Tasa']].map(([id, label]) => (
                     <button key={id} onClick={() => setPestana(id)}
                         className={`relative flex-1 py-2.5 rounded-xl transition ${pestana === id ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}>
                         {label}
@@ -254,6 +253,8 @@ export default function Dashboard() {
             </div>
 
             {pestana === 'pedidos' && <PedidosTienda {...pedidosTienda} />}
+
+            {pestana === 'ventas' && <ReportesTienda store={activeStore} />}
 
             {pestana === 'inventario' && (
                 <div className="space-y-3">
@@ -364,51 +365,26 @@ export default function Dashboard() {
 
             {pestana === 'tasa' && (
                 <div className="bg-white border border-gray-100 p-5 rounded-3xl space-y-4">
-                    <div className="flex gap-2">
-                        {[['oficial', 'BCV Oficial'], ['paralelo', 'Paralelo']].map(([id, label]) => (
-                            <button key={id} type="button"
-                                onClick={() => { setManualExchangeRate(null); setExchangeRateSource(id); }}
-                                className={`flex-1 py-2 rounded-xl text-xs font-black border transition ${exchangeRateSource === id && !manualExchangeRate ? 'bg-black text-white border-black' : 'bg-white text-gray-600 border-gray-200'}`}>
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-
                     <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-center">
-                        {exchangeRateStatus === 'loading' && !manualExchangeRate && <p className="text-xs font-bold text-gray-400">Cargando tasa...</p>}
-                        {exchangeRateStatus === 'error' && exchangeRate == null && <p className="text-xs font-bold text-red-500">No se pudo obtener la tasa automática.</p>}
+                        <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">Tasa oficial BCV</p>
+                        {exchangeRateStatus === 'loading' && <p className="text-xs font-bold text-gray-400 mt-1">Cargando tasa...</p>}
+                        {exchangeRateStatus === 'error' && exchangeRate == null && <p className="text-xs font-bold text-red-500 mt-1">No se pudo obtener la tasa del BCV.</p>}
                         {exchangeRate != null && (
                             <>
-                                <p className="text-2xl font-black text-gray-900">Bs {formatBs(exchangeRate)}</p>
-                                <p className="text-[10px] text-gray-500 font-bold mt-1">
-                                    {manualExchangeRate ? 'Tasa manual' : `Fuente: ${exchangeRateSource === 'oficial' ? 'BCV Oficial' : 'Paralelo'}`}
-                                    {!manualExchangeRate && exchangeRateUpdatedAt && ` · ${new Date(exchangeRateUpdatedAt).toLocaleDateString('es-VE')}`}
-                                </p>
+                                <p className="text-2xl font-black text-gray-900">Bs {formatBs(exchangeRate)} por $1</p>
+                                {exchangeRateUpdatedAt && (
+                                    <p className="text-[10px] text-gray-500 font-bold mt-1">Actualizada el {new Date(exchangeRateUpdatedAt).toLocaleDateString('es-VE')}</p>
+                                )}
                             </>
                         )}
                     </div>
-
+                    <p className="text-xs text-gray-600 leading-relaxed">
+                        Publica tus precios en dólares. El cliente los ve en bolívares a la tasa BCV del día,
+                        igual en todas las tiendas, y el monto en Bs se congela al confirmar el pedido.
+                    </p>
                     <button type="button" onClick={() => refreshExchangeRate()} className="w-full text-xs font-bold text-indigo-600 hover:underline">
                         ↻ Actualizar tasa ahora
                     </button>
-
-                    <div className="border-t border-gray-100 pt-4 space-y-2">
-                        <label className="block text-xs font-extrabold text-gray-700">Fijar tasa propia (opcional)</label>
-                        <div className="flex gap-2">
-                            <input type="number" step="0.01" placeholder="ej. 180.00" value={manualRateInput}
-                                onChange={(e) => setManualRateInput(e.target.value)} className={input} />
-                            <button type="button"
-                                onClick={() => { const v = parseFloat(manualRateInput); if (v > 0) setManualExchangeRate(v); }}
-                                className="bg-gray-900 hover:bg-black text-white font-bold text-xs px-4 rounded-xl">
-                                Usar
-                            </button>
-                        </div>
-                        {manualExchangeRate != null && (
-                            <button type="button" onClick={() => setManualExchangeRate(null)} className="text-[11px] font-bold text-gray-400 hover:text-red-500">
-                                Volver a tasa automática
-                            </button>
-                        )}
-                    </div>
                 </div>
             )}
         </div>

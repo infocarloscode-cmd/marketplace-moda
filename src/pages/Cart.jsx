@@ -2,10 +2,10 @@
 
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
-import { formatBs } from '../utils/exchangeRate';
+import Precio from '../components/Precio';
 
 export default function Cart() {
-    const { cart, removeFromCart, clearCart, totalPrice, totalItems, exchangeRate, exchangeRateStatus, toBs } = useCart();
+    const { cart, removeFromCart, clearCart, totalPrice, totalItems, exchangeRate, exchangeRateStatus } = useCart();
 
     if (cart.length === 0) {
         return (
@@ -73,7 +73,7 @@ export default function Cart() {
                             </div>
 
                             <div className="text-right space-y-2 shrink-0">
-                                <p className="text-sm sm:text-lg font-black text-gray-900">${(item.price * item.quantity).toFixed(2)}</p>
+                                <p className="text-sm sm:text-lg font-black text-gray-900"><Precio usd={item.price * item.quantity} /></p>
                                 <button
                                     onClick={() => removeFromCart(item.variantId)}
                                     className="text-xs font-bold text-gray-400 hover:text-red-500 transition"
@@ -93,7 +93,7 @@ export default function Cart() {
                         <div className="space-y-2 text-sm text-gray-600">
                             <div className="flex justify-between">
                                 <span>Subtotal</span>
-                                <span className="font-bold text-gray-900">${totalPrice.toFixed(2)}</span>
+                                <Precio usd={totalPrice} enLinea className="font-bold text-gray-900" />
                             </div>
 
                             <div className="flex justify-between">
@@ -105,15 +105,15 @@ export default function Cart() {
 
                             <div className="flex justify-between text-lg font-black text-gray-900 pt-3 border-t">
                                 <span>Subtotal prendas</span>
-                                <span>${finalTotal.toFixed(2)}</span>
+                                <Precio usd={finalTotal} />
                             </div>
 
                             <div className="flex justify-between text-xs font-bold text-gray-500 -mt-1">
-                                <span>Referencia en Bs</span>
+                                <span>Tasa BCV del día</span>
                                 <span>
                                     {exchangeRateStatus === 'loading' && 'Cargando tasa...'}
-                                    {exchangeRateStatus === 'error' && exchangeRate == null && 'Tasa no disponible'}
-                                    {exchangeRate != null && `Bs ${formatBs(toBs(finalTotal))}`}
+                                    {exchangeRateStatus === 'error' && exchangeRate == null && 'No disponible: precios en $'}
+                                    {exchangeRate != null && `Bs ${exchangeRate.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} por $1`}
                                 </span>
                             </div>
                         </div>

@@ -29,6 +29,8 @@ create table if not exists stores (
     vibe          text,
     tags          text[] default '{}',
     zone          text,                -- Lechería / Barcelona / Puerto La Cruz
+    lat           double precision,    -- ubicación de la tienda (para estimar el tiempo de entrega)
+    lon           double precision,
     instagram     text,
     delivery_time text,
     verified      boolean default false,  -- mercancía original verificada
@@ -41,6 +43,10 @@ create table if not exists stores (
     free_until    date,                   -- hasta esta fecha el margen es 0 (período gratis)
     created_at    timestamptz default now()
 );
+
+-- Bases creadas antes de añadir la ubicación
+alter table stores add column if not exists lat double precision;
+alter table stores add column if not exists lon double precision;
 
 -- Datos privados de contacto de la tienda (solo admin y la propia tienda)
 create table if not exists store_private (
@@ -142,7 +148,8 @@ create table if not exists zones (
 insert into zones (id, name, fee) values
     ('lecheria', 'Lechería', 2),
     ('barcelona', 'Barcelona', 3),
-    ('plc', 'Puerto La Cruz', 3)
+    ('plc', 'Puerto La Cruz', 3),
+    ('nacional', 'Otra ciudad (envío a coordinar)', 0)
 on conflict (id) do nothing;
 
 create index if not exists products_store_idx on products(store_id);
@@ -542,6 +549,26 @@ language sql stable security definer set search_path = public as $$
     ) x;
 $$;
 grant execute on function pedidos_de_mi_tienda(bigint) to authenticated;
+
+-- Historial de ventas de la tienda desde una fecha (reportes del panel). Sin límite de 30 días.
+create or replace function ventas_de_mi_tienda(p_store_id bigint, p_desde timestamptz) returns json
+language sql stable security definer set search_path = public as $$
+    select coalesce(json_agg(x order by x.fecha desc), '[]'::json) from (
+        select o.code as codigo, o.status as estado, o.created_at as fecha, o.zone as zona,
+               split_part(o.customer_name, ' ', 1) as cliente,
+               o.payment_method as "metodoPago", o.exchange_rate as tasa,
+               json_agg(json_build_object(
+                   'id', i.id, 'nombre', i.name, 'talla', i.size, 'cantidad', i.quantity,
+                   'precio', i.unit_price, 'pago', i.store_payout, 'estadoTienda', i.store_status
+               ) order by i.id) as lineas
+          from orders o join order_items i on i.order_id = o.id
+         where i.store_id = p_store_id
+           and (es_de_mi_tienda(p_store_id) or es_admin())
+           and o.created_at >= p_desde
+         group by o.id
+    ) x;
+$$;
+grant execute on function ventas_de_mi_tienda(bigint, timestamptz) to authenticated;
 
 -- Tiempo real: avisa al panel de la tienda y al admin cuando entra o cambia algo.
 -- (Realtime respeta la seguridad por filas: cada tienda solo recibe lo suyo.)

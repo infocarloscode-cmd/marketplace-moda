@@ -1,55 +1,48 @@
 @import "tailwindcss";
 
 /*
- * Identidad visual (inspirada en la estética editorial de Odd Ritual):
- *  - Fondo hueso, tinta casi negra y un único acento azul eléctrico.
- *  - Titulares en serif condensada de alto contraste (Instrument Serif).
- *  - Texto en grotesca compacta (Inter Tight).
- *  - Esquinas casi rectas, líneas finas y fotos a todo ancho.
+ * Identidad visual:
+ *  - Estructura de app de delivery (DoorDash): menú lateral, buscador ancho,
+ *    tiras de tiendas con flechas y tarjetas redondeadas.
+ *  - Paleta de Le Flair Studios: gris lavanda claro, blanco, tinta casi negra
+ *    y un único acento violeta eléctrico (con el rombo ◆ como detalle).
+ *  - Letra grotesca compacta (Inter Tight) para todo, también los títulos.
  *
  * Se redefinen las escalas «indigo» y «gray» de Tailwind para que TODA la app
- * tome la identidad nueva sin reescribir cada clase.
+ * tome la identidad sin reescribir cada clase.
  */
 @theme {
     --font-sans: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    --font-display: "Instrument Serif", "Times New Roman", Georgia, serif;
+    --font-display: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
 
-    --color-hueso: #f2f1ec;
-    --color-tinta: #0b0b0c;
-    --color-cobalto: #0711ec;
+    --color-hueso: #f3f2f5;     /* fondo de la página */
+    --color-lavanda: #e4e2e9;   /* bandas y fondos de foto */
+    --color-tinta: #111014;
+    --color-cobalto: #3a10e5;   /* violeta eléctrico de acento */
 
-    /* «indigo» pasa a ser el azul eléctrico */
-    --color-indigo-50: #eef0ff;
-    --color-indigo-100: #dde1ff;
-    --color-indigo-200: #bac1ff;
-    --color-indigo-300: #8c96ff;
-    --color-indigo-400: #5761fa;
-    --color-indigo-500: #2a35f3;
-    --color-indigo-600: #0711ec;
-    --color-indigo-700: #050dc2;
-    --color-indigo-800: #070c95;
-    --color-indigo-900: #0a0f6e;
-    --color-indigo-950: #070a45;
+    --color-indigo-50: #f1edff;
+    --color-indigo-100: #e3dbff;
+    --color-indigo-200: #c8b8ff;
+    --color-indigo-300: #a48cff;
+    --color-indigo-400: #7a57fb;
+    --color-indigo-500: #5530f2;
+    --color-indigo-600: #3a10e5;
+    --color-indigo-700: #2f0cc0;
+    --color-indigo-800: #270b9b;
+    --color-indigo-900: #1f0a76;
+    --color-indigo-950: #130549;
 
-    /* grises cálidos, como papel */
-    --color-gray-50: #f7f6f2;
-    --color-gray-100: #efede7;
-    --color-gray-200: #e2dfd7;
-    --color-gray-300: #cbc7bd;
-    --color-gray-400: #a29e94;
-    --color-gray-500: #78746b;
-    --color-gray-600: #5a5750;
-    --color-gray-700: #43413b;
-    --color-gray-800: #2a2925;
-    --color-gray-900: #161614;
-    --color-gray-950: #0b0b0c;
-
-    /* esquinas editoriales: casi rectas */
-    --radius-md: 0.1875rem;
-    --radius-lg: 0.25rem;
-    --radius-xl: 0.3125rem;
-    --radius-2xl: 0.375rem;
-    --radius-3xl: 0.5rem;
+    --color-gray-50: #f7f7f9;
+    --color-gray-100: #efeef2;
+    --color-gray-200: #e4e2e9;
+    --color-gray-300: #cfcdd6;
+    --color-gray-400: #a5a3ad;
+    --color-gray-500: #6f6d77;
+    --color-gray-600: #55535c;
+    --color-gray-700: #403e46;
+    --color-gray-800: #29282e;
+    --color-gray-900: #18171c;
+    --color-gray-950: #111014;
 }
 
 html {
@@ -62,14 +55,20 @@ body {
     color: var(--color-tinta);
 }
 
-/* Titular editorial: serif condensada, en mayúsculas y apretada */
+/* Títulos: grotesca apretada, como Le Flair Studios */
 .titular {
     font-family: var(--font-display);
-    font-weight: 400;
-    text-transform: uppercase;
-    letter-spacing: -0.01em;
-    line-height: 0.92;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
 }
+
+/* Tiras horizontales sin barra de desplazamiento visible */
+.tira {
+    scrollbar-width: none;
+    scroll-behavior: smooth;
+}
+.tira::-webkit-scrollbar { display: none; }
 
 /* Etiqueta pequeña en mayúsculas, como las de catálogo */
 .etiqueta {

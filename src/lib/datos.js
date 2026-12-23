@@ -50,7 +50,48 @@ function conRating(tiendas, resenas) {
 // MODO DEMO (localStorage)
 // ---------------------------------------------------------------------------
 
-const CLAVE_DEMO = 'marketplace_demo_v1';
+const CLAVE_DEMO = 'marketplace_demo_v5'; // v4: ventas de ejemplo para los reportes
+
+// Ventas de ejemplo de los últimos ~75 días, siempre iguales (generador determinista),
+// para que el panel de reportes de la demo muestre datos.
+function ventasEjemplo(productos, tiendas) {
+    let x = 12345;
+    const azar = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+    const nombres = ['María', 'José', 'Andrea', 'Luis', 'Gabriela', 'Carlos', 'Valentina', 'Daniel', 'Sofía', 'Miguel'];
+    const zonas = ['lecheria', 'lecheria', 'barcelona', 'plc', 'nacional'];
+    const pedidos = [];
+    const ahora = Date.now();
+    for (let n = 0; n < 520; n++) {
+        const dias = Math.floor(azar() * 75);
+        const fecha = new Date(ahora - dias * 86400000 - Math.floor(azar() * 10 * 3600000));
+        const tienda = tiendas[Math.floor(azar() * tiendas.length)];
+        const propios = productos.filter((p) => p.storeId === tienda.id);
+        const lineas = [];
+        const cuantas = azar() < 0.75 ? 1 : 2;
+        for (let k = 0; k < cuantas; k++) {
+            const prod = propios[Math.floor(azar() * propios.length)];
+            const talla = prod.variants[Math.floor(azar() * prod.variants.length)]?.size || 'Única';
+            const cantidad = azar() < 0.85 ? 1 : 2;
+            const sinStock = k > 0 && azar() < 0.15; // nunca la única prenda del pedido
+            lineas.push({
+                id: `demo-${n}-${k}`, productId: prod.id, storeId: tienda.id, nombre: prod.name, talla,
+                precio: prod.price, cantidad, pago: prod.price * cantidad, // fundadoras: sin comisión
+                estadoTienda: sinStock ? 'sin_stock' : (dias < 1 ? 'nuevo' : 'listo'),
+            });
+        }
+        const subtotal = lineas.reduce((a, l) => a + l.precio * l.cantidad, 0);
+        const zona = zonas[Math.floor(azar() * zonas.length)];
+        const delivery = { lecheria: 2, barcelona: 3, plc: 3 }[zona] || 0;
+        const estado = dias < 1 ? 'pendiente' : dias < 2 ? 'en_camino' : azar() < 0.07 ? 'cancelado' : 'entregado';
+        pedidos.push({
+            codigo: `D${String(n).padStart(2, '0')}-${(n * 7919).toString(36).toUpperCase().slice(-3)}`,
+            telefono: '', cliente: { nombre: nombres[Math.floor(azar() * nombres.length)] },
+            zona, metodoPago: azar() < 0.7 ? 'transfer' : 'cash', tasa: 940 + Math.round(azar() * 20),
+            subtotal, delivery, total: subtotal + delivery, estado, lineas, fecha: fecha.toISOString(),
+        });
+    }
+    return pedidos.sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
 
 function semillaDemo() {
     const productos = productosEjemplo.map((p) => ({
@@ -68,10 +109,10 @@ function semillaDemo() {
         ...t,
         historia: '',
         instagram: '',
-        zone: 'Lechería',
+        zone: t.zone || 'Lechería',
         founder: true,
     }));
-    return { tiendas, productos, pedidos: [], resenas: [] };
+    return { tiendas, productos, pedidos: ventasEjemplo(productos, tiendas), resenas: [] };
 }
 
 function leerDemo() {
@@ -109,6 +150,8 @@ const mapTienda = (r) => ({
     vibe: r.vibe,
     tags: r.tags || [],
     zone: r.zone,
+    lat: r.lat,
+    lon: r.lon,
     instagram: r.instagram,
     deliveryTime: r.delivery_time,
     verified: r.verified,
@@ -469,6 +512,37 @@ export async function entrarConCorreo(correo, volverA) {
     if (error) throw new Error('No se pudo enviar el enlace. ¿Ese correo está dado de alta?');
 }
 
+/**
+ * Acceso de clientes: el mismo enlace al correo, pero si la cuenta no existe se crea sola.
+ * (Requiere tener activado "Allow new users to sign up" en Supabase → Authentication.)
+ */
+export async function entrarComoCliente(correo, volverA) {
+    const email = String(correo).trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Escribe un correo válido.');
+    if (MODO_DEMO) throw new Error('En la demostración no hay cuentas. Pon tu dirección y pide como invitado.');
+    const limite = new Promise((_, rechazar) =>
+        setTimeout(() => rechazar(new Error('La conexión está muy lenta. Inténtalo de nuevo en un momento.')), 20000));
+    const { error } = await Promise.race([
+        supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: volverA, shouldCreateUser: true } }),
+        limite,
+    ]);
+    if (error) throw new Error('No se pudo enviar el enlace. Inténtalo de nuevo.');
+}
+
+/** Entrar con Google o Facebook (hay que activarlos en Supabase → Authentication → Providers). */
+export async function entrarConProveedor(proveedor, volverA) {
+    if (MODO_DEMO) throw new Error('En la demostración no hay cuentas. Pon tu dirección y pide como invitado.');
+    const { error } = await supabase.auth.signInWithOAuth({ provider: proveedor, options: { redirectTo: volverA } });
+    if (error) throw new Error('Este acceso todavía no está activo. Usa tu correo por ahora.');
+}
+
+/** Guarda la dirección de entrega en la cuenta del cliente (en sus datos de usuario, sin tablas nuevas). */
+export async function guardarEntregaEnCuenta(entrega) {
+    if (MODO_DEMO) return;
+    const { error } = await supabase.auth.updateUser({ data: { entrega } });
+    if (error) throw error;
+}
+
 export async function salir() {
     if (!MODO_DEMO) await supabase.auth.signOut();
 }
@@ -568,6 +642,34 @@ export const ESTADOS_TIENDA = {
     listo: { label: 'Listo para recoger', color: 'bg-emerald-100 text-emerald-800' },
     sin_stock: { label: 'Sin stock', color: 'bg-gray-200 text-gray-600' },
 };
+
+/**
+ * Historial de ventas de la tienda desde una fecha (para reportes). Solo sus líneas.
+ * Cada pedido: { codigo, estado, fecha, zona, cliente, metodoPago, tasa, lineas[] }
+ */
+export async function ventasDeMiTienda(storeId, desde) {
+    const desdeMs = new Date(desde).getTime();
+    if (MODO_DEMO) {
+        return leerDemo().pedidos
+            .filter((p) => new Date(p.fecha).getTime() >= desdeMs && p.lineas.some((l) => l.storeId === storeId))
+            .map((p) => ({
+                codigo: p.codigo, estado: p.estado, fecha: p.fecha, zona: p.zona,
+                cliente: (p.cliente?.nombre || '').split(' ')[0], metodoPago: p.metodoPago, tasa: p.tasa ?? null,
+                lineas: p.lineas.filter((l) => l.storeId === storeId).map((l, i) => ({
+                    id: l.id ?? `${p.codigo}-${i}`, nombre: l.nombre, talla: l.talla, cantidad: l.cantidad,
+                    precio: l.precio, pago: l.pago ?? l.precio * l.cantidad, estadoTienda: l.estadoTienda || 'nuevo',
+                })),
+            }))
+            .reverse();
+    }
+    const { data, error } = await supabase.rpc('ventas_de_mi_tienda', { p_store_id: storeId, p_desde: new Date(desdeMs).toISOString() });
+    if (error) throw error;
+    return data.map((p) => ({
+        ...p,
+        tasa: p.tasa != null ? Number(p.tasa) : null,
+        lineas: p.lineas.map((l) => ({ ...l, precio: Number(l.precio), pago: Number(l.pago) })),
+    }));
+}
 
 /** Pedidos de los últimos 30 días que incluyen prendas de esta tienda (solo sus líneas). */
 export async function pedidosDeMiTienda(storeId) {

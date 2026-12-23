@@ -21,6 +21,8 @@ export const ZONAS = [
     { id: 'lecheria', nombre: 'Lechería', tarifa: 2, tiempo: '30-60 min' },
     { id: 'barcelona', nombre: 'Barcelona', tarifa: 3, tiempo: '45-90 min' },
     { id: 'plc', nombre: 'Puerto La Cruz', tarifa: 3, tiempo: '45-90 min' },
+    // Cualquier otro lugar de Venezuela: el envío (encomienda o delivery) se coordina con la tienda
+    { id: 'nacional', nombre: 'Otra ciudad', tarifa: 0, tiempo: 'Envío nacional', aCoordinar: true },
 ];
 
 // Ganancia del marketplace (decidido el 22 dic 2026):
@@ -35,3 +37,8 @@ export const COMISION = {
     mesesGratis: 3,
     gratisParaFundadoras: true,
 };
+
+/** Texto del costo de envío de una zona: "$2.00" o "A coordinar". */
+export function textoEnvio(zona) {
+    return zona.aCoordinar ? 'A coordinar' : `$${zona.tarifa.toFixed(2)}`;
+}

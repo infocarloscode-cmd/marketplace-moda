@@ -1,97 +1,103 @@
 // src/pages/Home.jsx
+//
+// Inicio al estilo DoorDash: lo primero son las prendas y las tiendas
+// afiliadas, no la marca (la historia vive en /bienvenida).
+//
+//   1. «¿Qué buscas hoy?»: fila de ocasiones.
+//   2. Tiendas en tu zona (carrusel con flechas).
+//   3. Banda para tiendas (vende con nosotros).
+//   4. Recién llegado (carrusel).
+//   5. Todo el catálogo.
+//
+// Los filtros (categoría, estilo, ocasión) vienen de la dirección, que es lo
+// que cambia el menú lateral.
 
 import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
 import StoreCard from '../components/StoreCard';
-import Sidebar from '../components/Sidebar';
+import Carrusel from '../components/Carrusel';
 import { useCart } from '../context/CartContext';
 import { useCatalogo } from '../context/CatalogoContext';
 import { stockTotal } from '../lib/datos';
+import { garmentTypes, styleTypes, occasionsList } from '../data/mockData';
+import { COMISION } from '../config/marca';
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 24;
 
-export default function Home() {
+function Titulo({ children, extra }) {
+    return (
+        <div className="flex items-center justify-between gap-4 mb-3">
+            <h2 className="text-[22px] sm:text-[24px] font-bold tracking-tight text-tinta">{children}</h2>
+            {extra}
+        </div>
+    );
+}
+
+export default function Home({ currentZone }) {
     const { searchTerm = '' } = useCart();
     const { tiendas: stores, productos: allProducts, estado } = useCatalogo();
+    const [params, setParams] = useSearchParams();
 
-    const [selectedStyle, setSelectedStyle] = useState(null);
-    const [selectedOccasion, setSelectedOccasion] = useState(null);
-    // La paginación se reinicia sola cuando cambian los filtros o la búsqueda:
-    // se guarda junto con la "firma" de los filtros con la que se calculó.
-    const firmaFiltros = `${searchTerm}|${selectedStyle}|${selectedOccasion}`;
+    const categoria = params.get('categoria');
+    const estilo = params.get('estilo');
+    const ocasion = params.get('ocasion');
+
+    const firmaFiltros = `${searchTerm}|${categoria}|${estilo}|${ocasion}`;
     const [paginacion, setPaginacion] = useState({ firma: firmaFiltros, visibles: PAGE_SIZE });
-    const visibleGeneral = paginacion.firma === firmaFiltros ? paginacion.visibles : PAGE_SIZE;
-    const setVisibleGeneral = (n) => setPaginacion({ firma: firmaFiltros, visibles: n });
+    const visibles = paginacion.firma === firmaFiltros ? paginacion.visibles : PAGE_SIZE;
+    const setVisibles = (n) => setPaginacion({ firma: firmaFiltros, visibles: n });
 
-    const normalizedSearch = searchTerm.trim().toLowerCase();
-    const isSearching = normalizedSearch !== '';
-    const isFilteringByPanel = !!selectedStyle || !!selectedOccasion;
-    const isFiltering = isFilteringByPanel || isSearching;
+    const busqueda = searchTerm.trim().toLowerCase();
+    const buscando = busqueda !== '';
+    const filtrando = !!categoria || !!estilo || !!ocasion;
+    const portada = !buscando && !filtrando;
 
-    const trendingProducts = [...allProducts].sort((a, b) => {
-        // Las prendas agotadas van al final
+    const cambiarFiltro = (clave, valor) => {
+        const nuevos = new URLSearchParams(params);
+        if (!valor || nuevos.get(clave) === valor) nuevos.delete(clave); else nuevos.set(clave, valor);
+        setParams(nuevos);
+    };
+    const limpiar = () => setParams({});
+
+    const ordenados = [...allProducts].sort((a, b) => {
         const agotadoA = stockTotal(a) === 0;
         const agotadoB = stockTotal(b) === 0;
         if (agotadoA !== agotadoB) return agotadoA ? 1 : -1;
-        if (a.isNewStore && !b.isNewStore) return -1;
-        if (!a.isNewStore && b.isNewStore) return 1;
+        if (a.isNewStore !== b.isNewStore) return a.isNewStore ? -1 : 1;
         return (b.id % 5) - (a.id % 5);
     });
 
-    const applyPanelFilters = (product) => {
-        const occasionMatch = !selectedOccasion ? true : (Array.isArray(product.occasions) && product.occasions.includes(selectedOccasion));
-        const styleMatch = !selectedStyle ? true : product.style === selectedStyle;
-        return occasionMatch && styleMatch;
-    };
+    const ocasiones = occasionsList.filter((o) => allProducts.some((p) => Array.isArray(p.occasions) && p.occasions.includes(o.id)));
 
-    // Solo mostramos en el filtro los estilos/ocasiones que tienen al menos una prenda publicada
-    const activeStyleIds = new Set(allProducts.map((p) => p.style).filter(Boolean));
-    const activeOccasionIds = new Set(allProducts.flatMap((p) => Array.isArray(p.occasions) ? p.occasions : []));
+    const tiendasQueCoinciden = buscando
+        ? stores.filter((s) =>
+            s.name?.toLowerCase().includes(busqueda) ||
+            s.vibe?.toLowerCase().includes(busqueda) ||
+            (Array.isArray(s.tags) && s.tags.some((t) => t.toLowerCase().includes(busqueda))))
+        : [];
 
-    const matchedStores = !isSearching
-        ? []
-        : stores.filter((store) => {
-            const nameMatch = store.name?.toLowerCase().includes(normalizedSearch);
-            const vibeMatch = store.vibe?.toLowerCase().includes(normalizedSearch);
-            const tagsMatch = Array.isArray(store.tags) && store.tags.some((tag) => tag.toLowerCase().includes(normalizedSearch));
-            return nameMatch || vibeMatch || tagsMatch;
-        });
-
-    const matchedStoreIds = new Set(matchedStores.map((s) => s.id));
-
-    // Para cada tienda que coincide: total de prendas + selección de "destacados"
-    // (usa product.featured si la tienda ya marcó alguno; si no, cae de vuelta a sus primeras prendas)
-    const storesWithProducts = matchedStores.map((store) => {
-        const allStoreProducts = trendingProducts.filter((p) => p.storeId === store.id);
-        const curated = allStoreProducts.filter((p) => p.featured);
-        return {
-            store,
-            totalProductCount: allStoreProducts.length,
-            featuredProducts: (curated.length > 0 ? curated : allStoreProducts).slice(0, 5),
-        };
+    const prendas = ordenados.filter((p) => {
+        if (categoria && p.category !== categoria) return false;
+        if (estilo && p.style !== estilo) return false;
+        if (ocasion && !(Array.isArray(p.occasions) && p.occasions.includes(ocasion))) return false;
+        if (buscando) {
+            const tienda = stores.find((s) => s.id === p.storeId);
+            return p.name?.toLowerCase().includes(busqueda) || tienda?.name?.toLowerCase().includes(busqueda);
+        }
+        return true;
     });
 
-    // PRENDAS QUE COINCIDEN POR NOMBRE (excluye las que ya pertenecen a una tienda coincidente)
-    const generalMatchedProducts = trendingProducts.filter((product) => {
-        if (!product) return false;
-        if (!applyPanelFilters(product)) return false;
+    const recientes = ordenados.filter((p) => stockTotal(p) > 0).slice(0, 12);
+    const prendasDe = (id) => ordenados.filter((p) => p.storeId === id);
 
-        if (!isSearching) return true;
-
-        const nameMatch = product.name ? product.name.toLowerCase().includes(normalizedSearch) : false;
-        const belongsToMatchedStore = matchedStoreIds.has(product.storeId);
-        return nameMatch && !belongsToMatchedStore;
-    });
-
-    const showStoresSection = !isFilteringByPanel;
-    const visibleProducts = generalMatchedProducts.slice(0, visibleGeneral);
-    const hasMoreToShow = visibleGeneral < generalMatchedProducts.length;
-    const isFullyExpanded = generalMatchedProducts.length > PAGE_SIZE && !hasMoreToShow;
-
-    const resetAllFilters = () => {
-        setSelectedStyle(null);
-        setSelectedOccasion(null);
-    };
+    // Nombres de los filtros activos, para el resumen de arriba del catálogo.
+    const nombre = (lista, id) => lista.find((x) => x.id === id)?.name || id;
+    const activos = [
+        categoria && ['categoria', nombre(garmentTypes, categoria)],
+        estilo && ['estilo', nombre(styleTypes, estilo)],
+        ocasion && ['ocasion', nombre(occasionsList, ocasion)],
+    ].filter(Boolean);
 
     const mensajeVacio = estado === 'cargando'
         ? 'Cargando catálogo…'
@@ -99,155 +105,138 @@ export default function Home() {
             ? 'No pudimos cargar el catálogo. Revisa tu conexión e intenta de nuevo.'
             : allProducts.length === 0
                 ? 'Todavía no hay tiendas ni prendas publicadas. ¡Vuelve pronto!'
-                : isSearching
+                : buscando
                     ? `No encontramos prendas relacionadas con «${searchTerm}».`
                     : 'No encontramos prendas con esos filtros.';
 
-    const portada = !isFiltering;
+    const verTodo = (destino) => (
+        <a href={destino} className="text-[14px] font-bold text-tinta hover:text-cobalto px-1">Ver todo</a>
+    );
 
     return (
-        <div className="w-full">
-            {/* 1. PORTADA EDITORIAL (solo sin búsqueda ni filtros) */}
-            {portada && (
-                <>
-                    <section className="relative h-[72vh] min-h-[440px] max-h-[760px] overflow-hidden bg-tinta">
-                        <img
-                            src="https://images.unsplash.com/photo-1445205170230-053b83016050?w=1800&auto=format&fit=crop&q=80"
-                            alt="Ropa de tiendas de la zona"
-                            className="absolute inset-0 w-full h-full object-cover opacity-90"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                        <div className="absolute inset-x-0 bottom-0 max-w-[1400px] mx-auto px-4 sm:px-6 pb-8 sm:pb-12 text-hueso">
-                            <p className="etiqueta mb-3">✦ Lechería · Barcelona · Puerto La Cruz</p>
-                            <h1 className="titular text-[56px] sm:text-[96px] lg:text-[128px] max-w-4xl">
-                                La moda de tu zona, en tu puerta hoy
-                            </h1>
-                            <a href="#catalogo" className="inline-block mt-6 etiqueta bg-hueso text-tinta px-5 py-3 hover:bg-cobalto hover:text-white transition">
-                                Ver el catálogo
-                            </a>
-                        </div>
-                    </section>
+        <div className="px-4 sm:px-6 lg:px-8 pt-6 pb-16 space-y-10">
 
-                    <section className="max-w-[1400px] mx-auto px-4 sm:px-6 py-14 sm:py-20 grid lg:grid-cols-[1fr_2fr] gap-8 lg:gap-16 items-start">
-                        <div className="flex items-start gap-3">
-                            <span aria-hidden className="titular text-[64px] leading-none text-cobalto">✦</span>
-                            <p className="etiqueta text-gray-500 pt-3">Nuestra promesa</p>
-                        </div>
-                        <p className="text-[22px] sm:text-[30px] leading-[1.15] font-medium tracking-tight text-tinta">
-                            Nacimos de las mejores tiendas y marcas de nuestra zona. Ropa original, nada de reventa de
-                            internet, entregada el mismo día por gente de aquí. Cada tienda con su historia, su estilo y
-                            reseñas de clientes que de verdad compraron.
-                        </p>
-                    </section>
-                </>
+            {/* 1. ¿QUÉ BUSCAS HOY? */}
+            {ocasiones.length > 0 && (
+                <section>
+                    <Titulo>¿Qué buscas hoy?</Titulo>
+                    <div className="tira -mx-4 sm:mx-0 px-4 sm:px-0 flex gap-2 overflow-x-auto">
+                        {ocasiones.map((o) => {
+                            const activa = ocasion === o.id;
+                            return (
+                                <button
+                                    key={o.id}
+                                    onClick={() => cambiarFiltro('ocasion', o.id)}
+                                    aria-pressed={activa}
+                                    className={`shrink-0 h-11 flex items-center gap-2 rounded-full pl-2 pr-4 text-[15px] transition ${activa ? 'bg-cobalto text-white' : 'bg-gray-100 text-tinta hover:bg-gray-200'}`}
+                                >
+                                    <span aria-hidden className={`w-7 h-7 rounded-full flex items-center justify-center text-base ${activa ? 'bg-white/20' : 'bg-white'}`}>{o.icon}</span>
+                                    {o.name}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </section>
+            )}
+
+            {/* Resumen de filtros activos */}
+            {activos.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                    {activos.map(([clave, texto]) => (
+                        <button key={clave} onClick={() => cambiarFiltro(clave, null)}
+                            className="h-9 rounded-full bg-indigo-50 text-cobalto px-3.5 text-[14px] font-semibold hover:bg-indigo-100 transition">
+                            {texto} ✕
+                        </button>
+                    ))}
+                    <button onClick={limpiar} className="text-[14px] font-semibold text-gray-600 hover:text-tinta underline">Quitar filtros</button>
+                </div>
             )}
 
             {/* 2. TIENDAS */}
-            {showStoresSection && !isSearching && stores.length > 0 && (
-                <section className="max-w-[1400px] mx-auto px-4 sm:px-6 pb-14 sm:pb-20 space-y-5">
-                    <div className="flex items-end justify-between gap-4 border-b border-tinta/15 pb-3">
-                        <h2 className="titular text-[40px] sm:text-[56px]">Nuestras tiendas</h2>
-                        <p className="etiqueta text-gray-500">{stores.length} tiendas · desliza →</p>
-                    </div>
-                    {/* Tira horizontal que se desliza con el dedo o la rueda */}
-                    <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:thin]">
-                        {stores.map((store) => (
-                            <div key={store.id} className="snap-start shrink-0 w-[78%] sm:w-[340px]">
-                                <StoreCard store={store} />
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            )}
-
-            {/* Banda editorial */}
-            {portada && (
-                <section className="border-y border-tinta/15 mb-14 sm:mb-20">
-                    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-10 sm:py-14 grid md:grid-cols-[auto_1fr] gap-6 md:gap-14 items-center">
-                        <h2 className="titular text-[56px] sm:text-[88px]">
-                            <span aria-hidden className="text-cobalto">✦ </span>Más que ropa
-                        </h2>
-                        <div className="grid sm:grid-cols-3 gap-6 text-sm text-gray-700">
-                            {[
-                                ['01', 'Tiendas reales', 'Cada tienda tiene su perfil, su historia y su catálogo con stock real por talla.'],
-                                ['02', 'Llega hoy', 'Pides, la tienda confirma y un motorizado te lo lleva el mismo día.'],
-                                ['03', 'Reseñas de verdad', 'Solo opina quien compró: cada reseña está ligada a un pedido entregado.'],
-                            ].map(([n, t, d]) => (
-                                <div key={n} className="space-y-1.5 border-t border-tinta/15 pt-3">
-                                    <p className="etiqueta text-cobalto">{n}</p>
-                                    <p className="font-semibold text-tinta">{t}</p>
-                                    <p className="leading-snug">{d}</p>
-                                </div>
-                            ))}
+            {portada && stores.length > 0 && (
+                <Carrusel id="tiendas" titulo={`Tiendas en ${currentZone?.nombre || 'tu zona'}`}>
+                    {stores.map((s) => (
+                        <div key={s.id} className="snap-start shrink-0 w-[78%] sm:w-[300px]">
+                            <StoreCard store={s} tarifa={currentZone?.aCoordinar ? undefined : currentZone?.tarifa} />
                         </div>
+                    ))}
+                </Carrusel>
+            )}
+
+            {/* 3. BANDA PARA TIENDAS (paleta Le Flair) */}
+            {portada && (
+                <section className="rounded-2xl bg-lavanda overflow-hidden grid sm:grid-cols-[minmax(0,2fr)_3fr] lg:grid-cols-[420px_1fr] items-stretch">
+                    <img
+                        src="https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?w=1000&auto=format&fit=crop&q=80"
+                        alt="Tienda de ropa"
+                        loading="lazy"
+                        className="w-full h-44 sm:h-full sm:min-h-[210px] object-cover"
+                    />
+                    <div className="p-6 sm:px-10 sm:py-8 flex flex-col justify-center gap-2.5">
+                        <p className="text-[30px] sm:text-[38px] titular text-tinta">
+                            <span className="text-gray-400">¿Tienes una tienda?</span> <span className="text-cobalto">◆</span> Vende aquí
+                        </p>
+                        <p className="text-[15px] text-gray-600 max-w-md">
+                            Publica tu catálogo y recibe pedidos con delivery el mismo día.
+                            {COMISION.gratisParaFundadoras && ` Los primeros ${COMISION.mesesGratis} meses sin comisión.`}
+                        </p>
+                        <Link to="/vender" className="self-start mt-1 bg-cobalto hover:bg-indigo-700 text-white rounded-full px-5 py-2.5 text-[14px] font-bold transition">
+                            Quiero vender
+                        </Link>
                     </div>
                 </section>
             )}
 
-            {/* 3. CATÁLOGO CON FILTROS */}
-            <section id="catalogo" className="max-w-[1400px] mx-auto px-4 sm:px-6 pb-20 scroll-mt-28">
-                <div className="flex items-end justify-between gap-4 border-b border-tinta/15 pb-3 mb-6">
-                    <h2 className="titular text-[40px] sm:text-[56px]">
-                        {isSearching ? 'Resultados' : 'El catálogo'}
-                    </h2>
-                    <div className="flex items-center gap-4">
-                        <p className="etiqueta text-gray-500">{generalMatchedProducts.length} prendas</p>
-                        {isFiltering && (
-                            <button onClick={resetAllFilters} className="etiqueta text-cobalto hover:underline">Limpiar ↺</button>
-                        )}
+            {/* 4. RECIÉN LLEGADO */}
+            {portada && recientes.length > 0 && (
+                <Carrusel titulo="Recién llegado" verTodo={verTodo('#catalogo')}>
+                    {recientes.map((p) => (
+                        <div key={p.id} className="snap-start shrink-0 w-[46%] sm:w-[220px]">
+                            <ProductCard product={p} />
+                        </div>
+                    ))}
+                </Carrusel>
+            )}
+
+            {/* Tiendas que coinciden con la búsqueda */}
+            {buscando && tiendasQueCoinciden.length > 0 && (
+                <section>
+                    <Titulo>Tiendas</Titulo>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                        {tiendasQueCoinciden.map((s) => {
+                            const suyas = prendasDe(s.id);
+                            const destacadas = suyas.filter((p) => p.featured);
+                            return (
+                                <StoreCard key={s.id} store={s} tarifa={currentZone?.aCoordinar ? undefined : currentZone?.tarifa}
+                                    productCount={suyas.length} previewProducts={destacadas.length ? destacadas : suyas} />
+                            );
+                        })}
                     </div>
-                </div>
+                </section>
+            )}
 
-                <div className="flex flex-col lg:flex-row gap-6 lg:gap-10">
-                    <Sidebar
-                        selectedStyle={selectedStyle}
-                        onSelectStyle={setSelectedStyle}
-                        selectedOccasion={selectedOccasion}
-                        onSelectOccasion={setSelectedOccasion}
-                        onResetAll={resetAllFilters}
-                        activeStyleIds={activeStyleIds}
-                        activeOccasionIds={activeOccasionIds}
-                    />
-
-                    <div className="flex-1 min-w-0 space-y-10">
-                        {generalMatchedProducts.length === 0 ? (
-                            <p className="py-20 text-center text-sm text-gray-500 border border-tinta/15">{mensajeVacio}</p>
-                        ) : (
-                            <>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-8 sm:gap-x-4">
-                                    {visibleProducts.map((product) => <ProductCard key={product.id} product={product} />)}
-                                </div>
-                                {generalMatchedProducts.length > PAGE_SIZE && (
-                                    <div className="flex justify-center">
-                                        <button
-                                            onClick={() => setVisibleGeneral(isFullyExpanded ? PAGE_SIZE : visibleGeneral + PAGE_SIZE)}
-                                            className="etiqueta border border-tinta px-6 py-3 hover:bg-tinta hover:text-hueso transition"
-                                        >
-                                            {isFullyExpanded ? 'Mostrar menos' : `Ver más (${generalMatchedProducts.length - visibleGeneral})`}
-                                        </button>
-                                    </div>
-                                )}
-                            </>
-                        )}
-
-                        {/* Tiendas que coinciden con la búsqueda */}
-                        {showStoresSection && isSearching && (
-                            <div className="space-y-4 pt-6 border-t border-tinta/15">
-                                <h3 className="titular text-[32px]">Tiendas que coinciden</h3>
-                                {storesWithProducts.length === 0 ? (
-                                    <p className="text-sm text-gray-500">Ninguna tienda coincide con «{searchTerm}».</p>
-                                ) : (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        {storesWithProducts.map(({ store, totalProductCount, featuredProducts }) => (
-                                            <StoreCard key={store.id} store={store} wide
-                                                productCount={totalProductCount} previewProducts={featuredProducts} />
-                                        ))}
-                                    </div>
-                                )}
+            {/* 5. CATÁLOGO */}
+            <section id="catalogo" className="scroll-mt-24">
+                <Titulo extra={<span className="text-[14px] text-gray-500">{prendas.length} prendas</span>}>
+                    {buscando ? 'Resultados' : filtrando ? activos.map((a) => a[1]).join(' · ') : 'Todo el catálogo'}
+                </Titulo>
+                {prendas.length === 0 ? (
+                    <p className="py-20 text-center text-[15px] text-gray-500 bg-white rounded-2xl">{mensajeVacio}</p>
+                ) : (
+                    <div className="space-y-8">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-x-4 gap-y-7">
+                            {prendas.slice(0, visibles).map((p) => <ProductCard key={p.id} product={p} />)}
+                        </div>
+                        {prendas.length > visibles && (
+                            <div className="flex justify-center">
+                                <button onClick={() => setVisibles(visibles + PAGE_SIZE)}
+                                    className="rounded-full bg-gray-100 hover:bg-gray-200 px-6 py-3 text-[14px] font-bold transition">
+                                    Ver más ({prendas.length - visibles})
+                                </button>
                             </div>
                         )}
                     </div>
-                </div>
+                )}
             </section>
         </div>
     );

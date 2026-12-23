@@ -15,30 +15,30 @@ export function CartProvider({ children }) {
     const [wishlist, setWishlist] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
 
-    // --- TASA DE CAMBIO USD -> Bs (para Pago Móvil) ---
-    const [exchangeRateSource, setExchangeRateSource] = useState('paralelo'); // 'oficial' | 'paralelo'
+    // --- TASA BCV (USD -> Bs) ---
+    // Una sola tasa para toda la app: la oficial del BCV del día, como Yummy o PedidosYa.
+    // Los precios se guardan en dólares y los Bs se calculan con esta tasa.
+    const exchangeRateSource = 'oficial';
     const [exchangeRate, setExchangeRate] = useState(null);
     const [exchangeRateUpdatedAt, setExchangeRateUpdatedAt] = useState(null);
     const [exchangeRateStatus, setExchangeRateStatus] = useState('loading'); // 'loading' | 'ok' | 'error'
-    const [manualExchangeRate, setManualExchangeRate] = useState(null); // override manual de la tienda
 
-    const refreshExchangeRate = useCallback(async (source) => {
-        const targetSource = source || exchangeRateSource;
+    const refreshExchangeRate = useCallback(async () => {
         setExchangeRateStatus('loading');
         try {
-            const result = await fetchExchangeRate(targetSource);
+            const result = await fetchExchangeRate('oficial');
             setExchangeRate(result.rate);
             setExchangeRateUpdatedAt(result.updatedAt);
             setExchangeRateStatus('ok');
         } catch {
             setExchangeRateStatus('error');
         }
-    }, [exchangeRateSource]);
+    }, []);
 
-    // Carga automática al cambiar de fuente (solo actualiza estado al llegar la respuesta)
+    // Carga la tasa al abrir la app (solo actualiza estado al llegar la respuesta)
     useEffect(() => {
         let activo = true;
-        fetchExchangeRate(exchangeRateSource)
+        fetchExchangeRate('oficial')
             .then((result) => {
                 if (!activo) return;
                 setExchangeRate(result.rate);
@@ -47,9 +47,9 @@ export function CartProvider({ children }) {
             })
             .catch(() => { if (activo) setExchangeRateStatus('error'); });
         return () => { activo = false; };
-    }, [exchangeRateSource]);
+    }, []);
 
-    const effectiveExchangeRate = manualExchangeRate ?? exchangeRate;
+    const effectiveExchangeRate = exchangeRate;
     const toBs = (usdAmount) => (effectiveExchangeRate ? usdAmount * effectiveExchangeRate : null);
 
     // Cada línea del carrito es una variante (prenda + talla). maxStock limita la cantidad.
@@ -104,10 +104,7 @@ export function CartProvider({ children }) {
             exchangeRate: effectiveExchangeRate,
             exchangeRateStatus,
             exchangeRateSource,
-            setExchangeRateSource,
             exchangeRateUpdatedAt,
-            manualExchangeRate,
-            setManualExchangeRate,
             refreshExchangeRate,
             toBs,
         }}>

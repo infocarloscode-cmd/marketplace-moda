@@ -4,9 +4,11 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { formatBs } from '../utils/exchangeRate';
+import Precio from '../components/Precio';
 import { useCatalogo } from '../context/CatalogoContext';
+import { estimarPedido } from '../lib/tiempoEntrega';
 import { crearPedido } from '../lib/datos';
-import { MARCA, ZONAS } from '../config/marca';
+import { MARCA, ZONAS, textoEnvio } from '../config/marca';
 
 // Arma el texto del pedido para WhatsApp
 function mensajePedido({ codigo, cliente, zona, items, subtotal, deliveryFee, total, bsTotal, metodoPago }) {
@@ -17,7 +19,7 @@ function mensajePedido({ codigo, cliente, zona, items, subtotal, deliveryFee, to
         ...lineas,
         '',
         `Subtotal: $${subtotal.toFixed(2)}`,
-        `Delivery (${zona.nombre}): $${deliveryFee.toFixed(2)}`,
+        `Delivery (${zona.nombre}): ${zona.aCoordinar ? 'a coordinar con la tienda' : `$${deliveryFee.toFixed(2)}`}`,
         `*Total: $${total.toFixed(2)}*${bsTotal != null ? ` (Bs ${formatBs(bsTotal)})` : ''}`,
         `Pago: ${metodoPago === 'transfer' ? 'Pago Móvil / Transferencia' : 'Efectivo en la entrega'}`,
         '',
@@ -27,10 +29,10 @@ function mensajePedido({ codigo, cliente, zona, items, subtotal, deliveryFee, to
     ].join('\n');
 }
 
-export default function Checkout() {
+export default function Checkout({ entrega }) {
     const navigate = useNavigate();
-    const { cart, clearCart, exchangeRate, exchangeRateStatus, exchangeRateSource, exchangeRateUpdatedAt } = useCart();
-    const { recargar } = useCatalogo();
+    const { cart, clearCart, exchangeRate, exchangeRateStatus, exchangeRateUpdatedAt } = useCart();
+    const { recargar, tiendas } = useCatalogo();
     const [isCompleted, setIsCompleted] = useState(false);
     const [orderSummary, setOrderSummary] = useState(null);
     const [enviando, setEnviando] = useState(false);
@@ -40,8 +42,8 @@ export default function Checkout() {
     const [formData, setFormData] = useState({
         name: '',
         phone: '',
-        address: '',
-        city: ZONAS[0].id,
+        address: entrega?.direccion || '',
+        city: entrega?.zonaId || ZONAS[0].id,
         paymentMethod: 'transfer'
     });
 
@@ -89,8 +91,12 @@ export default function Checkout() {
                 codigo, cliente, zona, items: cart, subtotal, deliveryFee, total, bsTotal, metodoPago: formData.paymentMethod,
             });
 
+            const tiendasPedido = tiendas.filter((t) => cart.some((i) => i.storeId === t.id));
+            const destino = { ...(entrega?.zonaId === formData.city ? entrega : {}), zonaId: formData.city };
+            const estimado = estimarPedido(tiendasPedido, destino);
             setOrderSummary({
                 codigo,
+                estimado,
                 total,
                 bsTotal,
                 rate: lockedRate,
@@ -134,6 +140,22 @@ export default function Checkout() {
                         Seguir mi pedido →
                     </button>
                 </div>
+
+                {orderSummary?.estimado && (
+                    <div className="bg-hueso rounded-2xl p-4 text-left">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Tiempo estimado de entrega</p>
+                        {orderSummary.estimado.nacional ? (
+                            <p className="text-sm font-semibold text-tinta mt-1">{orderSummary.estimado.texto}</p>
+                        ) : (
+                            <>
+                                <p className="text-3xl font-black text-tinta mt-1">{orderSummary.estimado.texto}</p>
+                                <p className="text-[12px] text-gray-500 mt-1">
+                                    Desde que la tienda confirma tu pedido · unos {Math.max(1, Math.round(orderSummary.estimado.km))} km de la tienda a tu dirección
+                                </p>
+                            </>
+                        )}
+                    </div>
+                )}
 
                 {orderSummary?.whatsappUrl && (
                     <a
@@ -246,7 +268,7 @@ export default function Checkout() {
                                 >
                                     {ZONAS.map((z) => (
                                         <option key={z.id} value={z.id}>
-                                            {z.nombre} — ${z.tarifa.toFixed(2)} · {z.tiempo}
+                                            {z.nombre} — {textoEnvio(z)} · {z.tiempo}
                                         </option>
                                     ))}
                                 </select>
@@ -308,7 +330,7 @@ export default function Checkout() {
                                 <>
                                     <p className="text-3xl font-black text-indigo-900">Bs {formatBs(bsTotal)}</p>
                                     <p className="text-[10px] text-indigo-400 font-bold">
-                                        Tasa {exchangeRateSource === 'oficial' ? 'BCV' : 'paralela'}: Bs {formatBs(lockedRate)} por $1
+                                        Tasa BCV: Bs {formatBs(lockedRate)} por $1
                                         {exchangeRateUpdatedAt && ` · actualizada ${new Date(exchangeRateUpdatedAt).toLocaleDateString('es-VE')}`}
                                     </p>
                                 </>
@@ -346,9 +368,7 @@ export default function Checkout() {
                                         <h4 className="text-xs font-bold text-gray-900 truncate">{item.name}</h4>
                                         <p className="text-[10px] text-gray-500">Talla {item.size} · Cantidad: {item.quantity}</p>
                                     </div>
-                                    <span className="text-xs font-black text-gray-900">
-                                        ${(item.price * item.quantity).toFixed(2)}
-                                    </span>
+                                    <Precio usd={item.price * item.quantity} className="text-xs font-black text-gray-900" />
                                 </div>
                             ))}
                         </div>
@@ -356,20 +376,22 @@ export default function Checkout() {
                         <div className="border-t border-gray-100 pt-3 space-y-1.5 text-xs">
                             <div className="flex justify-between text-gray-600 font-medium">
                                 <span>Subtotal</span>
-                                <span>${subtotal.toFixed(2)}</span>
+                                <Precio usd={subtotal} enLinea />
                             </div>
                             <div className="flex justify-between text-gray-600 font-medium">
                                 <span>Delivery ({zona.nombre})</span>
-                                <span>${deliveryFee.toFixed(2)}</span>
+                                {zona.aCoordinar ? <span>A coordinar</span> : <Precio usd={deliveryFee} enLinea />}
                             </div>
                             <div className="flex justify-between text-sm font-black text-gray-900 pt-2 border-t border-gray-100">
                                 <span>Total a Pagar</span>
-                                <span>${total.toFixed(2)}</span>
+                                <span>{bsTotal != null ? `Bs ${formatBs(bsTotal)}` : `$${total.toFixed(2)}`}</span>
                             </div>
-                            <div className="flex justify-between text-gray-500 font-bold">
-                                <span>Referencia en Bs</span>
-                                <span>{bsTotal != null ? `Bs ${formatBs(bsTotal)}` : '--'}</span>
-                            </div>
+                            {bsTotal != null && (
+                                <div className="flex justify-between text-gray-500 font-bold">
+                                    <span>En dólares · tasa BCV {formatBs(lockedRate)}</span>
+                                    <span>${total.toFixed(2)}</span>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

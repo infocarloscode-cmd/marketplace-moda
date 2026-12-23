@@ -1,11 +1,12 @@
 // src/components/ProductCard.jsx
 //
-// Tarjeta de prenda estilo catálogo editorial: foto alta sobre gris claro,
-// sellos pequeños en azul y texto sobrio.
+// Tarjeta de prenda: foto redondeada sobre gris lavanda (paleta Le Flair),
+// nombre, tipo de prenda y precio.
 
 import { useState } from 'react';
 import { useCart } from '../context/CartContext';
 import ProductModal from './ProductModal';
+import Precio from './Precio';
 import { stockTotal } from '../lib/datos';
 
 export default function ProductCard({ product }) {
@@ -20,7 +21,7 @@ export default function ProductCard({ product }) {
             className="group relative flex flex-col cursor-pointer"
         >
             {/* FOTO */}
-            <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#e7e5de]">
+            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-lavanda">
                 <img
                     src={product.image}
                     alt={product.name}
@@ -30,14 +31,14 @@ export default function ProductCard({ product }) {
 
                 {/* SELLO: solo «Agotado», para no ensuciar el catálogo */}
                 {agotado && (
-                    <span className="absolute top-2 left-2 etiqueta bg-cobalto text-white px-1.5 py-0.5">Agotado</span>
+                    <span className="absolute top-2 left-2 rounded-full text-[11px] font-semibold bg-tinta text-white px-2 py-0.5">Agotado</span>
                 )}
 
                 {/* FAVORITO */}
                 <button
                     onClick={(e) => { e.stopPropagation(); toggleWishlist(product); }}
                     aria-label={isWishlisted ? 'Quitar de favoritos' : 'Guardar en favoritos'}
-                    className={`absolute top-1.5 right-1.5 w-8 h-8 flex items-center justify-center text-lg transition ${isWishlisted ? 'text-cobalto' : 'text-tinta/70 hover:text-tinta'}`}
+                    className={`absolute top-2 right-2 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center text-base transition ${isWishlisted ? 'text-cobalto' : 'text-tinta/70 hover:text-tinta'}`}
                 >
                     {isWishlisted ? '♥' : '♡'}
                 </button>
@@ -46,7 +47,7 @@ export default function ProductCard({ product }) {
                 {!agotado && (
                     <button
                         onClick={(e) => { e.stopPropagation(); setShowModal(true); }}
-                        className="hidden sm:block absolute inset-x-2 bottom-2 etiqueta bg-hueso/95 text-tinta py-2.5 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition hover:bg-tinta hover:text-hueso"
+                        className="hidden sm:block absolute inset-x-2 bottom-2 rounded-full bg-white text-tinta text-[13px] font-bold py-2.5 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition hover:bg-cobalto hover:text-white"
                     >
                         Agregar a la bolsa
                     </button>
@@ -56,10 +57,10 @@ export default function ProductCard({ product }) {
             {/* TEXTO */}
             <div className="pt-2.5 pb-1 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h3 className="text-[13px] leading-snug font-medium text-tinta line-clamp-2">{product.name}</h3>
-                    <p className="text-[11px] text-gray-500 capitalize truncate mt-0.5">{product.category}</p>
+                    <h3 className="text-[14px] leading-snug font-semibold text-tinta line-clamp-2">{product.name}</h3>
+                    <p className="text-[13px] text-gray-500 capitalize truncate mt-0.5">{product.category}</p>
                 </div>
-                <span className="text-[13px] font-semibold text-tinta shrink-0">${product.price.toFixed(2)}</span>
+                <Precio usd={product.price} className="text-[14px] font-bold text-tinta shrink-0" />
             </div>
 
             {showModal && (
