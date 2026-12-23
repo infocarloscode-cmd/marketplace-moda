@@ -5,6 +5,7 @@
 
 import { Link } from 'react-router-dom';
 import { MARCA } from '../config/marca';
+import Logo from './Logo';
 
 const COLUMNAS = [
     ['Comprar', [['/', 'Catálogo'], ['/favoritos', 'Favoritos'], ['/cart', 'Bolsa'], ['/pedido', 'Sigue tu pedido']]],
@@ -38,8 +39,8 @@ export default function Footer() {
                 </div>
 
                 {/* Marca gigante */}
-                <Link to="/" className="block titular text-[14vw] sm:text-[80px] whitespace-nowrap select-none" aria-label="Inicio">
-                    <span aria-hidden className="text-cobalto text-[0.5em] align-middle mr-2">◆</span>{MARCA.nombre}
+                <Link to="/" className="block w-fit" aria-label="Inicio">
+                    <Logo color="cobalto" className="h-24 sm:h-36" />
                 </Link>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 etiqueta text-gray-500 border-t border-tinta/15 pt-4">

@@ -20,6 +20,7 @@ import PortadaEntrega from '../components/PortadaEntrega';
 import { useCatalogo } from '../context/CatalogoContext';
 import { stockTotal } from '../lib/datos';
 import { MARCA, COMISION } from '../config/marca';
+import Logo from '../components/Logo';
 
 const U = (id) => `https://images.unsplash.com/${id}?w=1600&auto=format&fit=crop&q=80`;
 const FOTOS = {
@@ -179,7 +180,7 @@ export default function Bienvenida({ entrega, onEntrega }) {
             <section className="bg-gray-100">
                 <div className="px-4 sm:px-8 pt-14 sm:pt-20 pb-6 grid lg:grid-cols-2 gap-6 items-end">
                     <h2 className="titular text-[40px] sm:text-[56px]">
-                        <span className="text-gray-400">{MARCA.nombre}</span><br />
+                        <Logo color="cobalto" className="h-14 sm:h-20 mb-2" />
                         Elige <span className="text-cobalto">◆</span> lo de aquí
                     </h2>
                     <div className="space-y-4 lg:max-w-sm lg:justify-self-end">

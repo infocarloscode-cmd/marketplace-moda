@@ -8,6 +8,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { MARCA, ZONAS, textoEnvio } from '../config/marca';
 import { IconoBolsa, IconoCorazon } from './Iconos';
+import Logo from './Logo';
 
 function SelectorZona({ currentZone, onChangeZone }) {
     const [abierto, setAbierto] = useState(false);
@@ -65,8 +66,7 @@ export default function Navbar({ currentZone, onChangeZone, onAbrirMenu }) {
                 <button onClick={onAbrirMenu} className="lg:hidden w-10 h-10 -ml-1 rounded-full hover:bg-gray-100 text-xl" aria-label="Abrir menú">☰</button>
 
                 <Link to="/" className="flex items-center gap-1.5 shrink-0 mr-auto sm:mr-0" aria-label={`${MARCA.nombre}: inicio`}>
-                    <span aria-hidden className="text-cobalto text-lg leading-none">◆</span>
-                    <span className="text-[18px] sm:text-[22px] font-extrabold tracking-tight uppercase text-tinta">{MARCA.nombre}</span>
+                    <Logo color="cobalto" className="h-8 sm:h-10" />
                 </Link>
 
                 <div className="order-last sm:order-none w-full sm:flex-1 relative">

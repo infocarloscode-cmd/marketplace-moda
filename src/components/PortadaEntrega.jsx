@@ -10,6 +10,7 @@ import { MARCA } from '../config/marca';
 import { useSesion } from '../context/SesionContext';
 import { entrarComoCliente, entrarConProveedor, guardarEntregaEnCuenta } from '../lib/datos';
 import { buscarDirecciones, direccionDeCoordenadas } from '../lib/direcciones';
+import Logo from './Logo';
 
 const FONDO = 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=2000&auto=format&fit=crop&q=80';
 
@@ -64,7 +65,7 @@ function VentanaAcceso({ onCerrar }) {
             <button className="absolute inset-0 bg-black/55" onClick={onCerrar} aria-label="Cerrar" />
             <div className="relative w-full max-w-md bg-white text-tinta rounded-3xl p-6 sm:p-7 shadow-2xl">
                 <button onClick={onCerrar} className="absolute top-3 right-3 w-9 h-9 rounded-full hover:bg-hueso" aria-label="Cerrar">✕</button>
-                <p className="text-center text-[13px] font-extrabold uppercase tracking-[0.12em] text-cobalto">◆ {MARCA.nombre}</p>
+                <div className="flex justify-center"><Logo color="cobalto" className="h-10" /></div>
 
                 {estado === 'enviado' ? (
                     <div className="text-center py-4">
@@ -258,7 +259,7 @@ export default function PortadaEntrega({ entrega, onListo }) {
 
             {/* Centro */}
             <div className="relative z-10 flex-1 flex flex-col justify-center w-full max-w-xl mx-auto px-4 pb-16 text-center">
-                <p className="text-[15px] font-extrabold uppercase tracking-[0.14em]">◆ {MARCA.nombre}</p>
+                <div className="flex justify-center"><Logo color="blanco" className="h-14 sm:h-16 drop-shadow" /></div>
                 <h1 className="titular text-[42px] sm:text-[64px] mt-3 drop-shadow">{MARCA.eslogan}</h1>
                 <p className="text-[15px] text-white/85 mt-2 mb-8">Arma un solo pedido con prendas de varias tiendas y recíbelo sin salir de casa. Sin crear cuenta.</p>
 

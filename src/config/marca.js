@@ -5,7 +5,7 @@
 // public/manifest.webmanifest + index.html, que no pueden leer JS).
 
 export const MARCA = {
-    nombre: 'Marketplace',              // ← nombre provisional
+    nombre: 'Percha',                  // decidido el 23 dic 2026
     eslogan: 'La moda de tu zona, en tu puerta hoy',
     descripcion:
         'Ropa de calidad de tiendas y marcas de Lechería, Barcelona y Puerto La Cruz, con delivery el mismo día. Solo marcas nacionales y mercancía original.',

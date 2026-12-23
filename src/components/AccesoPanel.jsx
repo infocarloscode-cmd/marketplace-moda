@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSesion } from '../context/SesionContext';
 import { entrarConCorreo } from '../lib/datos';
-import { MARCA } from '../config/marca';
+import Logo from './Logo';
 
 const caja = 'max-w-md mx-4 sm:mx-auto my-12 p-6 sm:p-8 bg-white rounded-3xl border border-gray-200 space-y-4';
 
@@ -49,7 +49,7 @@ function FormularioEntrar({ titulo }) {
     return (
         <form onSubmit={enviar} className={caja}>
             <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-indigo-600">{MARCA.nombre}</p>
+                <Logo color="cobalto" className="h-8 mb-1" />
                 <h1 className="text-xl font-black text-gray-900">{titulo}</h1>
                 <p className="text-xs text-gray-500 mt-1">Sin contraseñas: te enviamos un enlace para entrar.</p>
             </div>
