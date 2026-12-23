@@ -8,7 +8,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { MARCA } from '../config/marca';
 import { IconoBolsa, IconoCorazon } from './Iconos';
-import Logo from './Logo';
+import Logo, { InsigniaIsotipo } from './Logo';
 
 // Botón de entrega: muestra la dirección del cliente (no la ciudad ni tiempos;
 // el tiempo de entrega se confirma después de consultar a las tiendas).
@@ -68,8 +68,9 @@ export default function Navbar({ currentZone, entrega, onAbrirMenu }) {
             <div className="px-3 sm:px-6 h-auto sm:h-16 py-2 sm:py-0 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 sm:gap-5">
                 <button onClick={onAbrirMenu} className="lg:hidden w-10 h-10 -ml-1 rounded-full hover:bg-gray-100 text-xl" aria-label="Abrir menú">☰</button>
 
-                <Link to="/" className="flex items-center gap-1.5 shrink-0 mr-auto sm:mr-0" aria-label={`${MARCA.nombre}: inicio`}>
-                    <Logo color="cobalto" className="h-8 sm:h-10" />
+                <Link to="/" className="flex items-center gap-2 shrink-0 mr-auto sm:mr-0" aria-label={`${MARCA.nombre}: inicio`}>
+                    <InsigniaIsotipo className="w-10 h-10" alt="" />
+                    <Logo color="cobalto" className="hidden sm:block h-9" />
                 </Link>
 
                 <div className="order-last sm:order-none w-full sm:flex-1 relative">
