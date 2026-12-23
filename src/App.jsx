@@ -86,7 +86,7 @@ function Rutas() {
             <div className="flex-1 min-w-0 flex flex-col">
             <main className="flex-1 w-full">
                 <Routes>
-                    <Route path="/" element={<Home currentZone={currentZone} />} />
+                    <Route path="/" element={<Home currentZone={currentZone} entrega={entrega} />} />
                     <Route path="/tienda/:slug" element={<StoreDetail />} />
                     <Route path="/cart" element={<Cart />} />
                     <Route path="/favoritos" element={<Wishlist />} />

@@ -6,12 +6,12 @@ import { useCart } from '../context/CartContext';
 import { formatBs } from '../utils/exchangeRate';
 import Precio from '../components/Precio';
 import { useCatalogo } from '../context/CatalogoContext';
-import { estimarPedido } from '../lib/tiempoEntrega';
+import { calcularEnvio } from '../lib/tiempoEntrega';
 import { crearPedido } from '../lib/datos';
-import { MARCA, ZONAS, textoEnvio } from '../config/marca';
+import { MARCA, ZONAS, ENVIO, textoEnvio } from '../config/marca';
 
 // Arma el texto del pedido para WhatsApp
-function mensajePedido({ codigo, cliente, zona, items, subtotal, deliveryFee, total, bsTotal, metodoPago }) {
+function mensajePedido({ codigo, cliente, zona, items, subtotal, deliveryFee, total, bsTotal, metodoPago, envio }) {
     const lineas = items.map((i) => `• ${i.quantity} × ${i.name} (talla ${i.size}) — ${i.storeName} — $${(i.price * i.quantity).toFixed(2)}`);
     return [
         `🛍️ *Pedido ${codigo}* — ${MARCA.nombre}`,
@@ -19,7 +19,9 @@ function mensajePedido({ codigo, cliente, zona, items, subtotal, deliveryFee, to
         ...lineas,
         '',
         `Subtotal: $${subtotal.toFixed(2)}`,
-        `Delivery (${zona.nombre}): ${zona.aCoordinar ? 'a coordinar con la tienda' : `$${deliveryFee.toFixed(2)}`}`,
+        envio.nacional
+            ? `Delivery (${zona.nombre}): a coordinar con la tienda`
+            : `Delivery ${ENVIO[envio.tipo].nombre} (${Math.max(1, Math.round(envio.km))} km): $${deliveryFee.toFixed(2)}`,
         `*Total: $${total.toFixed(2)}*${bsTotal != null ? ` (Bs ${formatBs(bsTotal)})` : ''}`,
         `Pago: ${metodoPago === 'transfer' ? 'Pago Móvil / Transferencia' : 'Efectivo en la entrega'}`,
         '',
@@ -44,13 +46,20 @@ export default function Checkout({ entrega }) {
         phone: '',
         address: entrega?.direccion || '',
         city: entrega?.zonaId || ZONAS[0].id,
-        paymentMethod: 'transfer'
+        paymentMethod: 'transfer',
+        tipoEnvio: 'express',
     });
 
     // Cálculo de totales
     const zona = ZONAS.find((z) => z.id === formData.city) || ZONAS[0];
     const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-    const deliveryFee = subtotal > 0 ? zona.tarifa : 0;
+    // Envío por distancia: recorrido desde cada tienda del pedido hasta el cliente.
+    // Las coordenadas del cliente solo se usan si sigue siendo la misma zona que eligió en la portada.
+    const tiendasPedido = tiendas.filter((t) => cart.some((i) => i.storeId === t.id));
+    const destino = { ...(entrega?.zonaId === formData.city ? entrega : {}), zonaId: formData.city };
+    const envio = calcularEnvio(tiendasPedido, destino, formData.tipoEnvio, subtotal);
+    const opcionesEnvio = ['express', 'programada'].map((tipo) => calcularEnvio(tiendasPedido, destino, tipo, subtotal));
+    const deliveryFee = subtotal > 0 ? envio.usd : 0;
     const total = subtotal + deliveryFee;
 
     // Congela la tasa apenas esté disponible, para que no cambie a mitad del checkout
@@ -84,19 +93,17 @@ export default function Checkout({ entrega }) {
                 zona,
                 metodoPago: formData.paymentMethod,
                 tasa: lockedRate,
+                envio: { tipo: formData.tipoEnvio, usd: deliveryFee, lat: destino.lat ?? null, lon: destino.lon ?? null },
                 items: cart.map((i) => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity })),
             });
 
             const texto = mensajePedido({
-                codigo, cliente, zona, items: cart, subtotal, deliveryFee, total, bsTotal, metodoPago: formData.paymentMethod,
+                codigo, cliente, zona, items: cart, subtotal, deliveryFee, total, bsTotal, metodoPago: formData.paymentMethod, envio,
             });
 
-            const tiendasPedido = tiendas.filter((t) => cart.some((i) => i.storeId === t.id));
-            const destino = { ...(entrega?.zonaId === formData.city ? entrega : {}), zonaId: formData.city };
-            const estimado = estimarPedido(tiendasPedido, destino);
             setOrderSummary({
                 codigo,
-                estimado,
+                estimado: envio,
                 total,
                 bsTotal,
                 rate: lockedRate,
@@ -144,7 +151,7 @@ export default function Checkout({ entrega }) {
                 {orderSummary?.estimado && (
                     <div className="bg-hueso rounded-2xl p-4 text-left">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Tiempo estimado de entrega</p>
-                        {orderSummary.estimado.nacional ? (
+                        {orderSummary.estimado.nacional || orderSummary.estimado.tipo === 'programada' ? (
                             <p className="text-sm font-semibold text-tinta mt-1">{orderSummary.estimado.texto}</p>
                         ) : (
                             <>
@@ -219,7 +226,7 @@ export default function Checkout({ entrega }) {
             </button>
 
             <h1 className="titular text-5xl md:text-6xl mb-6 sm:mb-8">
-                Finalizar Compra 🛒
+                Finalizar compra
             </h1>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
@@ -287,6 +294,32 @@ export default function Checkout({ entrega }) {
                                 className="w-full p-3 rounded-xl border border-gray-200 focus:outline-none focus:border-indigo-500 text-gray-900 bg-gray-50"
                             />
                         </div>
+
+                        {!envio.nacional && (
+                            <div>
+                                <p className="block text-gray-700 mb-1 font-bold">Tipo de entrega</p>
+                                <div className="grid sm:grid-cols-2 gap-2">
+                                    {opcionesEnvio.map((o) => (
+                                        <label key={o.tipo}
+                                            className={`cursor-pointer rounded-xl border p-3 transition ${formData.tipoEnvio === o.tipo ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200 bg-gray-50 hover:border-gray-300'}`}>
+                                            <input type="radio" name="tipoEnvio" value={o.tipo} checked={formData.tipoEnvio === o.tipo}
+                                                onChange={handleChange} className="sr-only" />
+                                            <span className="flex items-baseline justify-between gap-2">
+                                                <span className="font-black text-gray-900">{ENVIO[o.tipo].nombre}</span>
+                                                <span className="font-black text-gray-900">{o.gratis ? 'Gratis' : `$${o.usd.toFixed(2)}`}</span>
+                                            </span>
+                                            <span className="block text-[12px] text-gray-500 mt-0.5">
+                                                {o.tipo === 'express' ? `${ENVIO.express.detalle} · ${o.texto}` : ENVIO.programada.entrega}
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                                <p className="text-[11px] text-gray-500 mt-1.5">
+                                    Recorrido aprox. {Math.max(1, Math.round(envio.km))} km
+                                    {tiendasPedido.length > 1 ? ` (recoge en ${tiendasPedido.length} tiendas)` : ''}. El precio depende de la distancia.
+                                </p>
+                            </div>
+                        )}
                     </div>
 
                     <h2 className="text-base font-black text-gray-900 border-b border-gray-100 pb-3 pt-2">
@@ -379,7 +412,7 @@ export default function Checkout({ entrega }) {
                                 <Precio usd={subtotal} enLinea />
                             </div>
                             <div className="flex justify-between text-gray-600 font-medium">
-                                <span>Delivery ({zona.nombre})</span>
+                                <span>Delivery ({envio.nacional ? zona.nombre : `${ENVIO[envio.tipo].nombre} · ${Math.max(1, Math.round(envio.km))} km`})</span>
                                 {zona.aCoordinar ? <span>A coordinar</span> : <Precio usd={deliveryFee} enLinea />}
                             </div>
                             <div className="flex justify-between text-sm font-black text-gray-900 pt-2 border-t border-gray-100">

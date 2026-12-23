@@ -216,7 +216,7 @@ export async function cargarCatalogo() {
  * El precio y el stock se validan del lado del servidor (función crear_pedido).
  * Devuelve { codigo, total }.
  */
-export async function crearPedido({ cliente, zona, items, metodoPago, tasa }) {
+export async function crearPedido({ cliente, zona, items, metodoPago, tasa, envio }) {
     if (MODO_DEMO) {
         const db = leerDemo();
         let subtotal = 0;
@@ -248,8 +248,9 @@ export async function crearPedido({ cliente, zona, items, metodoPago, tasa }) {
             metodoPago,
             tasa,
             subtotal,
-            delivery: zona.tarifa,
-            total: subtotal + zona.tarifa,
+            tipoEnvio: envio?.tipo || 'express',
+            delivery: envio?.usd ?? 0,
+            total: subtotal + (envio?.usd ?? 0),
             estado: 'pendiente',
             lineas,
             fecha: new Date().toISOString(),
@@ -267,6 +268,10 @@ export async function crearPedido({ cliente, zona, items, metodoPago, tasa }) {
         p_metodo_pago: metodoPago,
         p_tasa: tasa,
         p_items: items.map((it) => ({ variant_id: it.variantId, quantity: it.quantity })),
+        // El servidor recalcula el envío con la misma fórmula (no se confía en el precio del navegador)
+        p_tipo_envio: envio?.tipo || 'express',
+        p_lat: envio?.lat ?? null,
+        p_lon: envio?.lon ?? null,
     });
     if (error) throw new Error(error.message);
     return { codigo: data.codigo, total: Number(data.total) };

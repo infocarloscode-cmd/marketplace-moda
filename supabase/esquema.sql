@@ -95,10 +95,14 @@ create table if not exists orders (
     subtotal       numeric(10,2) not null,
     delivery_fee   numeric(10,2) not null,
     total          numeric(10,2) not null,
+    delivery_type  text default 'express',   -- 'express' | 'programada'
     status         text not null default 'pendiente'
                    check (status in ('pendiente', 'confirmado', 'en_camino', 'entregado', 'cancelado')),
     created_at     timestamptz default now()
 );
+
+-- Bases creadas antes del tipo de entrega
+alter table orders add column if not exists delivery_type text default 'express';
 
 create table if not exists order_items (
     id         bigint generated always as identity primary key,
@@ -276,6 +280,75 @@ create trigger trg_proteger_aprobacion before insert or update on products
 -- crear_pedido: valida stock, calcula precios en el servidor y descuenta stock
 -- ---------------------------------------------------------------------------
 
+-- ---------------------------------------------------------------------------
+-- Envío por distancia (misma fórmula que src/lib/tiempoEntrega.js y la tabla
+-- ENVIO de src/config/marca.js: si cambias una, cambia la otra).
+-- ---------------------------------------------------------------------------
+create or replace function km_linea(lat1 double precision, lon1 double precision, lat2 double precision, lon2 double precision)
+returns double precision language sql immutable as $$
+    select 6371 * 2 * asin(sqrt(
+        power(sin(radians(lat2 - lat1) / 2), 2)
+        + cos(radians(lat1)) * cos(radians(lat2)) * power(sin(radians(lon2 - lon1) / 2), 2)));
+$$;
+
+-- Precio Express por km de recorrido (tarifas provisionales)
+create or replace function tarifa_express(km double precision) returns numeric language sql immutable as $$
+    select case
+        when km <= 5  then 3.5
+        when km <= 10 then 4.5
+        when km <= 15 then 5.5
+        when km <= 20 then 6.5
+        else 6.5 + ceil(km - 20) * 0.35
+    end::numeric;
+$$;
+
+-- Km por calle del recorrido: tienda más lejana → la más cercana pendiente → … → cliente.
+-- Sin coordenadas: misma ciudad 4 km, otra ciudad 12 km, +3 km por tienda extra.
+create or replace function km_ruta_tiendas(p_tiendas bigint[], p_zona text, p_lat double precision, p_lon double precision)
+returns double precision language plpgsql stable as $$
+declare
+    v_lat double precision; v_lon double precision;
+    v_km double precision := 0;
+    v_sig record;
+    v_pend bigint[];
+    v_prefijo text := case p_zona when 'lecheria' then 'lech' when 'barcelona' then 'barc' when 'plc' then 'puerto' else '~' end;
+begin
+    if p_lat is null or p_lon is null
+       or exists (select 1 from stores where id = any(p_tiendas) and (lat is null or lon is null)) then
+        select max(case when lower(coalesce(zone, '')) like v_prefijo || '%' then 4 else 12 end) + 3 * (count(*) - 1)
+          into v_km from stores where id = any(p_tiendas);
+        return coalesce(v_km, 0);
+    end if;
+
+    -- Empieza en la tienda más lejana al cliente
+    select id, lat, lon into v_sig from stores where id = any(p_tiendas)
+     order by km_linea(lat, lon, p_lat, p_lon) desc limit 1;
+    v_lat := v_sig.lat; v_lon := v_sig.lon;
+    v_pend := array_remove(p_tiendas, v_sig.id);
+    while coalesce(array_length(v_pend, 1), 0) > 0 loop
+        select id, lat, lon into v_sig from stores where id = any(v_pend)
+         order by km_linea(v_lat, v_lon, lat, lon) limit 1;
+        v_km := v_km + km_linea(v_lat, v_lon, v_sig.lat, v_sig.lon);
+        v_lat := v_sig.lat; v_lon := v_sig.lon;
+        v_pend := array_remove(v_pend, v_sig.id);
+    end loop;
+    v_km := v_km + km_linea(v_lat, v_lon, p_lat, p_lon);
+    return v_km * 1.35;
+end $$;
+
+-- Costo de envío de un pedido según su tipo. Envío gratis: apagado por ahora.
+create or replace function envio_pedido(p_tiendas bigint[], p_zona text, p_tipo text, p_lat double precision, p_lon double precision)
+returns numeric language sql stable as $$
+    select case
+        when p_zona = 'nacional' then 0
+        when p_tipo = 'programada' then 3
+        else tarifa_express(km_ruta_tiendas(p_tiendas, p_zona, p_lat, p_lon))
+    end;
+$$;
+
+-- Firma anterior (sin tipo de envío ni coordenadas)
+drop function if exists crear_pedido(text, text, text, text, text, numeric, jsonb);
+
 create or replace function crear_pedido(
     p_nombre text,
     p_telefono text,
@@ -283,7 +356,10 @@ create or replace function crear_pedido(
     p_zona text,
     p_metodo_pago text,
     p_tasa numeric,
-    p_items jsonb          -- [{ "variant_id": 1, "quantity": 2 }, ...]
+    p_items jsonb,         -- [{ "variant_id": 1, "quantity": 2 }, ...]
+    p_tipo_envio text default 'express',      -- 'express' | 'programada'
+    p_lat double precision default null,      -- dirección del cliente (del buscador)
+    p_lon double precision default null
 ) returns json
 language plpgsql security definer set search_path = public as $$
 declare
@@ -304,8 +380,9 @@ begin
         raise exception 'El carrito está vacío.';
     end if;
 
-    select fee into v_fee from zones where id = p_zona;
-    if v_fee is null then raise exception 'Zona de entrega no válida.'; end if;
+    if not exists (select 1 from zones where id = p_zona) then raise exception 'Zona de entrega no válida.'; end if;
+    if coalesce(p_tipo_envio, 'express') not in ('express', 'programada') then raise exception 'Tipo de entrega no válido.'; end if;
+    v_fee := 0; -- se calcula por distancia al conocer las tiendas del pedido
 
     -- Código único legible (ej. K7Q-4M2)
     loop
@@ -352,7 +429,14 @@ begin
         v_subtotal := v_subtotal + r.price * v_qty;
     end loop;
 
-    update orders set subtotal = v_subtotal, total = v_subtotal + v_fee where id = v_order_id;
+    -- Envío por distancia con las tiendas reales del pedido
+    v_fee := envio_pedido(
+        (select array_agg(distinct store_id) from order_items where order_id = v_order_id),
+        p_zona, coalesce(p_tipo_envio, 'express'), p_lat, p_lon);
+
+    update orders set subtotal = v_subtotal, delivery_fee = v_fee, total = v_subtotal + v_fee,
+                      delivery_type = coalesce(p_tipo_envio, 'express')
+     where id = v_order_id;
 
     return json_build_object('codigo', v_code, 'total', v_subtotal + v_fee);
 end $$;
@@ -449,7 +533,7 @@ create policy "admin ve solicitudes" on store_applications for select using (es_
 
 -- Las funciones las puede llamar cualquiera (cliente sin cuenta)
 grant execute on function buscar_pedido(text, text) to anon, authenticated;
-grant execute on function crear_pedido(text, text, text, text, text, numeric, jsonb) to anon, authenticated;
+grant execute on function crear_pedido(text, text, text, text, text, numeric, jsonb, text, double precision, double precision) to anon, authenticated;
 grant execute on function crear_resena(bigint, text, text, text, int, text) to anon, authenticated;
 
 -- La app pregunta "¿soy admin?" al entrar a los paneles

@@ -38,7 +38,30 @@ export const COMISION = {
     gratisParaFundadoras: true,
 };
 
-/** Texto del costo de envío de una zona: "$2.00" o "A coordinar". */
+/** Texto del costo de envío de una zona en listas: el precio real depende de la distancia. */
 export function textoEnvio(zona) {
-    return zona.aCoordinar ? 'A coordinar' : `$${zona.tarifa.toFixed(2)}`;
+    return zona.aCoordinar ? 'envío a coordinar' : 'envío según distancia';
 }
+
+// Envío por distancia (decidido el 22 dic 2026: el precio es por distancia sí o sí).
+// Tarifas PROVISIONALES tomadas de referencias públicas de Yummy Motorizado;
+// ajustarlas con las cotizaciones reales (Yummy negocios, Ridery, motorizados).
+// La misma tabla está en supabase/esquema.sql (tarifa_express / envio_pedido).
+export const ENVIO = {
+    express: {
+        // [hasta km por calle, precio en USD]
+        tramos: [[5, 3.5], [10, 4.5], [15, 5.5], [20, 6.5]],
+        porKmExtra: 0.35,      // después del último tramo
+        nombre: 'Express',
+        detalle: 'Motorizado directo, llega hoy',
+    },
+    programada: {
+        precio: 3,             // ruta fija del día que junta varios pedidos
+        nombre: 'Programada',
+        detalle: 'Ruta del día, más barata',
+        entrega: 'Llega hoy en la tarde o mañana en la mañana (ruta del día)',
+    },
+    // Envío gratis desde este subtotal (USD). Apagado (null) durante los meses
+    // sin comisión: se activa cuando la comisión pueda pagarlo.
+    envioGratisDesde: null,
+};

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { MARCA, ZONAS, textoEnvio } from '../config/marca';
+import { IconoBolsa, IconoCorazon } from './Iconos';
 
 function SelectorZona({ currentZone, onChangeZone }) {
     const [abierto, setAbierto] = useState(false);
@@ -83,14 +84,14 @@ export default function Navbar({ currentZone, onChangeZone, onAbrirMenu }) {
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <SelectorZona currentZone={currentZone} onChangeZone={onChangeZone} />
                     <Link to="/favoritos" className="relative hidden sm:flex w-10 h-10 rounded-full hover:bg-gray-100 items-center justify-center text-lg" title="Favoritos">
-                        <span aria-hidden>♡</span>
+                        <IconoCorazon className="w-[22px] h-[22px]" />
                         <span className="sr-only">Favoritos</span>
                         {wishlist.length > 0 && (
                             <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-cobalto text-white text-[10px] font-bold flex items-center justify-center">{wishlist.length}</span>
                         )}
                     </Link>
                     <Link to="/cart" className="h-10 rounded-full bg-cobalto hover:bg-indigo-700 text-white px-4 flex items-center gap-1.5 text-[14px] font-bold transition" aria-label="Bolsa">
-                        <span aria-hidden>🛍</span>{totalItems}
+                        <IconoBolsa className="w-[19px] h-[19px]" />{totalItems}
                     </Link>
                 </div>
             </div>

@@ -2,6 +2,7 @@
 
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+import { IconoBolsa } from '../components/Iconos';
 import Precio from '../components/Precio';
 
 export default function Cart() {
@@ -10,8 +11,8 @@ export default function Cart() {
     if (cart.length === 0) {
         return (
             <div className="max-w-md mx-4 sm:mx-auto text-center py-16 sm:py-20 space-y-5 bg-white border border-gray-100 rounded-3xl p-6 sm:p-8 shadow-xs my-8">
-                <div className="w-20 h-20 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto text-4xl">
-                    🛍️
+                <div className="w-20 h-20 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto">
+                    <IconoBolsa className="w-9 h-9" />
                 </div>
                 <div className="space-y-1">
                     <h2 className="text-2xl font-black text-gray-900">Tu carrito está vacío</h2>
@@ -99,7 +100,7 @@ export default function Cart() {
                             <div className="flex justify-between">
                                 <span>Delivery</span>
                                 <span className="text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
-                                    Según tu zona
+                                    Según la distancia
                                 </span>
                             </div>
 

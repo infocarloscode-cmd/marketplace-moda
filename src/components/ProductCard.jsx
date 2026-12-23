@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { useCart } from '../context/CartContext';
 import ProductModal from './ProductModal';
+import { IconoCorazon } from './Iconos';
 import Precio from './Precio';
 import { stockTotal } from '../lib/datos';
 
@@ -40,7 +41,7 @@ export default function ProductCard({ product }) {
                     aria-label={isWishlisted ? 'Quitar de favoritos' : 'Guardar en favoritos'}
                     className={`absolute top-2 right-2 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center text-base transition ${isWishlisted ? 'text-cobalto' : 'text-tinta/70 hover:text-tinta'}`}
                 >
-                    {isWishlisted ? '♥' : '♡'}
+                    <IconoCorazon className="w-[18px] h-[18px]" lleno={isWishlisted} />
                 </button>
 
                 {/* AGREGAR (aparece al pasar el cursor; en teléfono se toca la foto) */}

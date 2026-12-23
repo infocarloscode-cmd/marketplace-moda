@@ -12,6 +12,7 @@
 // Los filtros (categoría, estilo, ocasión) vienen de la dirección, que es lo
 // que cambia el menú lateral.
 
+import { calcularEnvio } from '../lib/tiempoEntrega';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
@@ -34,7 +35,10 @@ function Titulo({ children, extra }) {
     );
 }
 
-export default function Home({ currentZone }) {
+export default function Home({ currentZone, entrega }) {
+    // Envío Express de cada tienda hasta la dirección del cliente (por distancia)
+    const destino = entrega || { zonaId: currentZone?.id };
+    const envioDe = (s) => { const e = calcularEnvio([s], destino, 'express'); return e.nacional ? undefined : e.usd; };
     const { searchTerm = '' } = useCart();
     const { tiendas: stores, productos: allProducts, estado } = useCatalogo();
     const [params, setParams] = useSearchParams();
@@ -157,7 +161,7 @@ export default function Home({ currentZone }) {
                 <Carrusel id="tiendas" titulo={`Tiendas en ${currentZone?.nombre || 'tu zona'}`}>
                     {stores.map((s) => (
                         <div key={s.id} className="snap-start shrink-0 w-[78%] sm:w-[300px]">
-                            <StoreCard store={s} tarifa={currentZone?.aCoordinar ? undefined : currentZone?.tarifa} />
+                            <StoreCard store={s} tarifa={envioDe(s)} />
                         </div>
                     ))}
                 </Carrusel>
@@ -207,7 +211,7 @@ export default function Home({ currentZone }) {
                             const suyas = prendasDe(s.id);
                             const destacadas = suyas.filter((p) => p.featured);
                             return (
-                                <StoreCard key={s.id} store={s} tarifa={currentZone?.aCoordinar ? undefined : currentZone?.tarifa}
+                                <StoreCard key={s.id} store={s} tarifa={envioDe(s)}
                                     productCount={suyas.length} previewProducts={destacadas.length ? destacadas : suyas} />
                             );
                         })}
