@@ -11,7 +11,7 @@ const DOCS = {
         titulo: 'Términos y condiciones',
         actualizado: '22 de diciembre de 2026',
         secciones: [
-            ['1. Quiénes somos', `${MARCA.nombre} (en adelante, «la plataforma») es un mercado en línea que conecta a clientes con tiendas y marcas venezolanas y coordina la entrega de sus pedidos. Responsable: [RAZÓN SOCIAL], RIF [J-00000000-0], con domicilio en [DIRECCIÓN], estado Anzoátegui, Venezuela. Contacto: [CORREO DE SOPORTE].`],
+            ['1. Quiénes somos', `${MARCA.nombre} (en adelante, «la plataforma») es un mercado en línea que conecta a clientes con tiendas y marcas venezolanas y coordina la entrega de sus pedidos. Responsable: Carlos Eduardo Gómez Rodríguez, persona natural, con domicilio en Barcelona, estado Anzoátegui, Venezuela. Contacto: perchavenezuela@gmail.com.`],
             ['2. Aceptación', 'Al usar la plataforma, crear una cuenta o hacer un pedido aceptas estos términos y la Política de privacidad. Si no estás de acuerdo, no uses la plataforma. Debes ser mayor de 18 años o contar con autorización de tu representante.'],
             ['3. Quién vende', 'Cada prenda la vende la tienda que la publica. La tienda es responsable de la descripción, la talla, la calidad, la originalidad y la disponibilidad de lo que vende. La plataforma actúa como intermediaria: muestra el catálogo, recibe el pedido, lo transmite a la tienda y coordina el pago y la entrega.'],
             ['4. Cuenta y pedidos como invitado', 'Puedes comprar sin cuenta indicando tu nombre, teléfono y dirección. Si creas una cuenta (con tu correo, Google o Facebook), eres responsable de mantener el acceso a ese correo o perfil y de la veracidad de tus datos. Podemos suspender cuentas usadas para fraude, pedidos falsos o abuso.'],
