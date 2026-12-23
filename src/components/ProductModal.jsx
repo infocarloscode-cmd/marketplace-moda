@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import Precio from './Precio';
 import { useCatalogo } from '../context/CatalogoContext';
+import FichaPrenda from './FichaPrenda';
 
 export default function ProductModal({ product, onClose }) {
     const { addToCart } = useCart();
@@ -59,7 +60,7 @@ export default function ProductModal({ product, onClose }) {
 
                 <div className="grid grid-cols-1 md:grid-cols-2">
                     {/* Imagen de la Prenda */}
-                    <div className="aspect-[4/5] md:aspect-auto md:h-full bg-[#e7e5de] relative shrink-0">
+                    <div className="aspect-[4/5] md:aspect-auto md:h-full md:max-h-[92vh] md:sticky md:top-0 bg-[#e7e5de] relative shrink-0">
                         <img
                             src={product.image}
                             alt={product.name}
@@ -71,7 +72,7 @@ export default function ProductModal({ product, onClose }) {
                     </div>
 
                     {/* Detalles del Producto */}
-                    <div className="p-5 sm:p-6 md:p-8 flex flex-col justify-between space-y-5 sm:space-y-6">
+                    <div className="p-5 sm:p-6 md:p-8 flex flex-col space-y-5 sm:space-y-6">
                         <div className="space-y-3">
                             {productStore && (
                                 <Link
@@ -174,6 +175,9 @@ export default function ProductModal({ product, onClose }) {
                                         : <>Agregar a la bolsa · <Precio usd={product.price * quantity} enLinea claseRef="opacity-70" /></>}
                             </button>
                         </div>
+
+                        {/* Ficha técnica: tela, calce, medidas por talla y cuidados */}
+                        <FichaPrenda producto={product} tallaElegida={selected?.size} />
                     </div>
                 </div>
             </div>

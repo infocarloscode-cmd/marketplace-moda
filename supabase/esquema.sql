@@ -74,6 +74,10 @@ create table if not exists products (
     created_at       timestamptz default now()
 );
 
+-- Ficha técnica de la prenda (tela, calce, cuidados y medidas por talla en cm).
+-- Forma: {"tela": "...", "calce": "Regular", ..., "medidas": {"M": {"pecho": 102, "largo": 70}}}
+alter table products add column if not exists ficha jsonb not null default '{}'::jsonb;
+
 create table if not exists variants (
     id         bigint generated always as identity primary key,
     product_id bigint not null references products(id) on delete cascade,

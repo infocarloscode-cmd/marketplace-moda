@@ -3,7 +3,7 @@
 // Panel de tienda pensado para usarse desde el teléfono:
 //  - Pedidos en vivo: suena al entrar uno; Aceptar → Listo para recoger.
 //  - Inventario: stock por talla con botones − / + y "Agotar" en un toque.
-//  - Publicar prenda: con sus tallas y cantidades.
+//  - Publicar prenda: con sus tallas, cantidades y ficha técnica (tela, medidas…).
 //  - Tasa de cambio para Pago Móvil.
 //
 // Con Supabase la tienda entra con un enlace a su correo (ver AccesoPanel) y
@@ -18,6 +18,8 @@ import { actualizarStock, cargarInventario, crearProducto, stockTotal, subirFoto
 import { formatBs } from '../utils/exchangeRate';
 import PedidosTienda, { usePedidosTienda } from '../components/PedidosTienda';
 import ReportesTienda from '../components/ReportesTienda';
+import EditorFicha from '../components/EditorFicha';
+import { fichaVacia, grupoPorCategoria, limpiarFicha, validarFicha } from '../lib/ficha';
 
 const input = 'w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-indigo-600 bg-gray-50 focus:bg-white';
 
@@ -110,6 +112,8 @@ export default function Dashboard() {
         name: '', price: '', description: '', category: categoria, style: 'casual', occasions: [], image: '',
         deliveryExpress: true,
         tallas: Object.fromEntries(tallasPorCategoria(categoria).map((t) => [t, 0])),
+        ficha: fichaVacia(),
+        grupo: null, // tipo de medidas elegido a mano (accesorios y playa); null = automático
     });
     const [nueva, setNueva] = useState(prendaVacia());
     const [subiendoFoto, setSubiendoFoto] = useState(false);
@@ -155,6 +159,12 @@ export default function Dashboard() {
             showNotification('Indica al menos una talla con unidades disponibles.');
             return;
         }
+        const grupo = grupoNueva;
+        const problema = validarFicha(nueva.ficha, grupo, variants.filter((v) => v.stock > 0).map((v) => v.size));
+        if (problema) {
+            showNotification(problema);
+            return;
+        }
         try {
             const creado = await crearProducto({
                 storeId: activeStore.id,
@@ -166,6 +176,7 @@ export default function Dashboard() {
                 style: nueva.style,
                 occasions: nueva.occasions,
                 deliveryExpress: nueva.deliveryExpress,
+                ficha: { ...limpiarFicha(nueva.ficha), color: nueva.ficha.color.trim(), grupo },
                 variants,
             });
             if (creado) setProductos((prev) => [creado, ...prev]);
@@ -189,6 +200,8 @@ export default function Dashboard() {
             </div>
         );
     }
+
+    const grupoNueva = nueva.grupo || grupoPorCategoria(nueva.category, nueva.name);
 
     const misProductos = productos
         .filter((p) => !busqueda || p.name.toLowerCase().includes(busqueda.toLowerCase()));
@@ -234,7 +247,7 @@ export default function Dashboard() {
             </div>
 
             {notification && (
-                <div className="bg-gray-900 text-white p-3 rounded-2xl text-xs font-bold text-center">{notification}</div>
+                <div role="status" className="fixed bottom-4 inset-x-4 z-50 max-w-md mx-auto bg-gray-900 text-white p-3.5 rounded-2xl text-xs font-bold text-center shadow-xl">{notification}</div>
             )}
 
             {/* PESTAÑAS */}
@@ -291,6 +304,8 @@ export default function Dashboard() {
                                     ...nueva,
                                     category: e.target.value,
                                     tallas: Object.fromEntries(tallasPorCategoria(e.target.value).map((t) => [t, 0])),
+                                    grupo: null,
+                                    ficha: { ...nueva.ficha, medidas: {} },
                                 })}>
                                 {garmentTypes.filter((g) => g.id !== 'todas').map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
                             </select>
@@ -317,7 +332,7 @@ export default function Dashboard() {
                     </div>
                     <div>
                         <label className="block text-xs font-extrabold text-gray-700 mb-1">Descripción</label>
-                        <textarea className={input} rows={2} placeholder="Tela, corte, cómo queda…"
+                        <textarea className={input} rows={2} placeholder="Cómo queda, con qué combinarla, detalles especiales…"
                             value={nueva.description} onChange={(e) => setNueva({ ...nueva, description: e.target.value })} />
                     </div>
 
@@ -334,6 +349,16 @@ export default function Dashboard() {
                             ))}
                         </div>
                     </div>
+
+                    <EditorFicha
+                        ficha={nueva.ficha}
+                        onCambio={(ficha) => setNueva((n) => ({ ...n, ficha }))}
+                        grupo={grupoNueva}
+                        onCambioGrupo={(grupo) => setNueva((n) => ({ ...n, grupo, ficha: { ...n.ficha, medidas: {} } }))}
+                        categoria={nueva.category}
+                        tallas={Object.keys(nueva.tallas)}
+                        tallasConStock={Object.entries(nueva.tallas).filter(([, c]) => Number(c) > 0).map(([t]) => t)}
+                    />
 
                     <div className="space-y-2">
                         <label className="block text-xs font-extrabold text-gray-700">Ocasiones</label>

@@ -10,6 +10,7 @@
 import { supabase, MODO_DEMO } from './supabase';
 import { comprimirFoto, blobADataUrl } from './fotos';
 import { COMISION } from '../config/marca';
+import { fichaEjemplo } from './ficha';
 import { stores as tiendasEjemplo, products as productosEjemplo } from '../data/mockData.sample';
 
 // ---------------------------------------------------------------------------
@@ -50,7 +51,7 @@ function conRating(tiendas, resenas) {
 // MODO DEMO (localStorage)
 // ---------------------------------------------------------------------------
 
-const CLAVE_DEMO = 'marketplace_demo_v5'; // v4: ventas de ejemplo para los reportes
+const CLAVE_DEMO = 'marketplace_demo_v6'; // v6: ficha técnica (tela, calce y medidas por talla)
 
 // Ventas de ejemplo de los últimos ~75 días, siempre iguales (generador determinista),
 // para que el panel de reportes de la demo muestre datos.
@@ -97,6 +98,7 @@ function semillaDemo() {
     const productos = productosEjemplo.map((p) => ({
         ...p,
         description: '',
+        ficha: fichaEjemplo(p, tallasPorCategoria(p.category)),
         // Stock determinista por talla para que la demo muestre agotados
         variants: tallasPorCategoria(p.category).map((talla, i) => ({
             id: `${p.id}-${talla}`,
@@ -164,6 +166,7 @@ const mapProducto = (r) => ({
     storeId: r.store_id,
     name: r.name,
     description: r.description,
+    ficha: r.ficha || null,
     price: Number(r.price),
     image: r.image_url,
     category: r.category,
@@ -464,6 +467,7 @@ export async function crearProducto(producto) {
             store_id: resto.storeId,
             name: resto.name,
             description: resto.description,
+            ficha: resto.ficha || {},
             price: resto.price,
             image_url: resto.image,
             category: resto.category,
