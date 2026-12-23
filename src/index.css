@@ -43,6 +43,14 @@
     --color-gray-800: #29282e;
     --color-gray-900: #18171c;
     --color-gray-950: #111014;
+
+    /* Animaciones (clases animate-*) */
+    --animate-fade-in: fundido 0.22s ease-out both;
+    --animate-fade-out: fundido-salida 0.18s ease-in both;
+    --animate-scale-up: crecer 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    --animate-scale-down: encoger 0.18s ease-in both;
+    --animate-aparecer: aparecer 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    --animate-pagina: pagina 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
 html {
@@ -88,4 +96,70 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
     .cinta { animation: none; }
+}
+
+/* ---------------------------------------------------------------------------
+ * Movimiento: transiciones suaves para que nada aparezca de golpe.
+ * Todo se apaga si el teléfono tiene activado «reducir movimiento».
+ * ------------------------------------------------------------------------- */
+
+@keyframes fundido { from { opacity: 0; } }
+@keyframes fundido-salida { to { opacity: 0; } }
+@keyframes crecer { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
+@keyframes encoger { to { opacity: 0; transform: translateY(10px) scale(0.98); } }
+@keyframes aparecer { from { opacity: 0; transform: translateY(10px); } }
+@keyframes pagina { from { opacity: 0; transform: translateY(6px); } }
+@keyframes foto-aparece { from { opacity: 0; } }
+@keyframes brillo {
+    from { background-position: 150% 0; }
+    to { background-position: -50% 0; }
+}
+
+@layer base {
+    /* Sin el destello azul al tocar en el teléfono */
+    a, button, [role="button"], label, summary { -webkit-tap-highlight-color: transparent; }
+
+    /* Botones: cambio de color suave y un pequeño «hundido» al tocar */
+    button, [role="button"] {
+        transition-property: color, background-color, border-color, opacity, box-shadow, scale, translate;
+        transition-duration: 0.18s;
+        transition-timing-function: ease;
+    }
+    button:not(:disabled):active, [role="button"]:active { scale: 0.97; }
+
+    /* Fotos: esperan invisibles y aparecen al terminar de cargar (ver lib/suave.js) */
+    img.foto-suave:not([data-cargada]) { opacity: 0 !important; }
+}
+
+img.foto-suave[data-cargada] { animation: foto-aparece 0.5s ease-out; }
+
+/* Rejillas de prendas: las tarjetas entran una tras otra */
+/* «backwards»: esperan invisibles su turno y al terminar no dejan rastro (un transform
+   que quede pegado descuadraría las ventanas fijas que abren las tarjetas) */
+.escalonado > * { animation: aparecer 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+.escalonado > :nth-child(2) { animation-delay: 40ms; }
+.escalonado > :nth-child(3) { animation-delay: 80ms; }
+.escalonado > :nth-child(4) { animation-delay: 120ms; }
+.escalonado > :nth-child(5) { animation-delay: 160ms; }
+.escalonado > :nth-child(6) { animation-delay: 200ms; }
+.escalonado > :nth-child(7) { animation-delay: 240ms; }
+.escalonado > :nth-child(8) { animation-delay: 280ms; }
+.escalonado > :nth-child(9) { animation-delay: 320ms; }
+.escalonado > :nth-child(10) { animation-delay: 360ms; }
+
+/* Espacio gris con brillo mientras algo carga */
+.esqueleto {
+    background: linear-gradient(90deg, var(--color-gray-100) 30%, var(--color-gray-50) 50%, var(--color-gray-100) 70%);
+    background-size: 300% 100%;
+    animation: brillo 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        animation-delay: 0ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

@@ -1,7 +1,7 @@
 // src/App.jsx
 
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { CartProvider } from './context/CartContext';
 import { CatalogoProvider, useCatalogo } from './context/CatalogoContext';
 import { SesionProvider } from './context/SesionContext';
@@ -46,6 +46,13 @@ function AvisoDemo() {
 function Rutas() {
     const { pathname } = useLocation();
     const navegar = useNavigate();
+    const tipoNavegacion = useNavigationType();
+
+    // Al entrar a otra página se empieza arriba; al volver atrás se respeta
+    // donde estaba el navegador.
+    useEffect(() => {
+        if (tipoNavegacion !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' });
+    }, [pathname, tipoNavegacion]);
     const [entrega, setEntrega] = useState(leerEntrega);
     const [menuAbierto, setMenuAbierto] = useState(false);
     const currentZone = ZONAS.find((z) => z.id === entrega?.zonaId) || ZONAS[0];
@@ -66,7 +73,7 @@ function Rutas() {
         return (
             <div className="min-h-screen flex flex-col bg-white text-tinta font-sans antialiased w-full">
                 <AvisoDemo />
-                <Bienvenida entrega={entrega} onEntrega={elegirEntrega} />
+                <div className="animate-pagina"><Bienvenida entrega={entrega} onEntrega={elegirEntrega} /></div>
                 <Footer />
             </div>
         );
@@ -80,6 +87,8 @@ function Rutas() {
             <MenuLateral abierto={menuAbierto} onCerrar={() => setMenuAbierto(false)} />
             <div className="flex-1 min-w-0 flex flex-col">
             <main className="flex-1 w-full">
+                {/* La clave hace que cada página entre con un fundido suave */}
+                <div key={pathname} className="animate-pagina">
                 <Routes>
                     <Route path="/" element={<Home currentZone={currentZone} entrega={entrega} />} />
                     <Route path="/tienda/:slug" element={<StoreDetail />} />
@@ -96,6 +105,7 @@ function Rutas() {
                         <p className="p-16 text-center font-bold text-gray-500">Página no encontrada.</p>
                     } />
                 </Routes>
+                </div>
             </main>
             <Footer />
             </div>

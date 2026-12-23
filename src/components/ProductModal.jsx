@@ -1,11 +1,12 @@
 // src/components/ProductModal.jsx
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import Precio from './Precio';
 import { useCatalogo } from '../context/CatalogoContext';
 import FichaPrenda from './FichaPrenda';
+import { fotoSuave } from '../lib/suave';
 
 export default function ProductModal({ product, onClose }) {
     const { addToCart } = useCart();
@@ -15,6 +16,26 @@ export default function ProductModal({ product, onClose }) {
     const [variantId, setVariantId] = useState(() => variants.find((v) => v.stock > 0)?.id ?? null);
     const [quantity, setQuantity] = useState(1);
     const [added, setAdded] = useState(false);
+    const [saliendo, setSaliendo] = useState(false);
+
+    // Cierra con animación: primero se desvanece y luego se desmonta
+    const cerrar = () => {
+        if (saliendo) return;
+        setSaliendo(true);
+        setTimeout(onClose, 180);
+    };
+
+    // Esc cierra y la página de atrás no se desplaza mientras está abierta
+    useEffect(() => {
+        const alTeclado = (e) => { if (e.key === 'Escape') cerrar(); };
+        window.addEventListener('keydown', alTeclado);
+        const antes = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            window.removeEventListener('keydown', alTeclado);
+            document.body.style.overflow = antes;
+        };
+    });
 
     if (!product) return null;
 
@@ -36,22 +57,22 @@ export default function ProductModal({ product, onClose }) {
         setAdded(true);
         setTimeout(() => {
             setAdded(false);
-            onClose();
-        }, 1000);
+            cerrar();
+        }, 900);
     };
 
     return (
         <div
-            onClick={(e) => { e.stopPropagation(); onClose(); }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+            onClick={(e) => { e.stopPropagation(); cerrar(); }}
+            className={`fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm ${saliendo ? 'animate-fade-out' : 'animate-fade-in'}`}
         >
             <div
-                className="bg-hueso max-w-4xl w-full h-full sm:h-auto sm:max-h-[92vh] overflow-y-auto shadow-2xl relative animate-scale-up"
+                className={`bg-hueso max-w-4xl w-full h-full sm:h-auto sm:max-h-[92vh] overflow-y-auto shadow-2xl relative ${saliendo ? 'animate-scale-down' : 'animate-scale-up'}`}
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Botón cerrar */}
                 <button
-                    onClick={onClose}
+                    onClick={cerrar}
                     aria-label="Cerrar"
                     className="fixed sm:absolute top-3 right-3 z-20 w-10 h-10 bg-hueso text-tinta hover:bg-tinta hover:text-hueso flex items-center justify-center text-lg transition"
                 >
@@ -64,7 +85,8 @@ export default function ProductModal({ product, onClose }) {
                         <img
                             src={product.image}
                             alt={product.name}
-                            className="w-full h-full object-cover"
+                            {...fotoSuave}
+                            className="foto-suave w-full h-full object-cover"
                         />
                         <span className="absolute top-3 left-3 etiqueta bg-hueso text-tinta px-1.5 py-0.5">
                             {product.category}

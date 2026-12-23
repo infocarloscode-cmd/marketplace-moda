@@ -9,6 +9,7 @@ import { useCatalogo } from '../context/CatalogoContext';
 import ProductCard from '../components/ProductCard';
 import Resenas from '../components/Resenas';
 import { stockTotal } from '../lib/datos';
+import { fotoSuave } from '../lib/suave';
 
 export default function StoreDetail() {
     const { slug } = useParams();
@@ -49,7 +50,7 @@ export default function StoreDetail() {
             {/* PORTADA A SANGRE */}
             <section className="relative h-[62vh] min-h-[420px] max-h-[680px] overflow-hidden bg-tinta text-hueso">
                 {store.banner && (
-                    <img src={store.banner} alt={store.name} className="absolute inset-0 w-full h-full object-cover opacity-80" />
+                    <img src={store.banner} alt={store.name} {...fotoSuave} className="foto-suave absolute inset-0 w-full h-full object-cover opacity-80" />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/30" />
                 <button
@@ -145,7 +146,7 @@ export default function StoreDetail() {
                                     Esta marca aún no ha publicado prendas en su catálogo.
                                 </p>
                             ) : (
-                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-x-4">
+                                <div className="escalonado grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-x-4">
                                     {visibles.map((product) => <ProductCard key={product.id} product={product} />)}
                                 </div>
                             )}

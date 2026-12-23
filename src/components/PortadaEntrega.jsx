@@ -62,8 +62,8 @@ function VentanaAcceso({ onCerrar }) {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <button className="absolute inset-0 bg-black/55" onClick={onCerrar} aria-label="Cerrar" />
-            <div className="relative w-full max-w-md bg-white text-tinta rounded-3xl p-6 sm:p-7 shadow-2xl">
+            <button className="animate-fade-in absolute inset-0 bg-black/55 active:scale-100" onClick={onCerrar} aria-label="Cerrar" />
+            <div className="animate-scale-up relative w-full max-w-md bg-white text-tinta rounded-3xl p-6 sm:p-7 shadow-2xl">
                 <button onClick={onCerrar} className="absolute top-3 right-3 w-9 h-9 rounded-full hover:bg-hueso" aria-label="Cerrar">✕</button>
                 <div className="flex justify-center"><Logo color="cobalto" className="h-10" /></div>
 

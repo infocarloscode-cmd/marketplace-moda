@@ -206,7 +206,7 @@ export default function Home({ currentZone, entrega }) {
             {buscando && tiendasQueCoinciden.length > 0 && (
                 <section>
                     <Titulo>Tiendas</Titulo>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                    <div className="escalonado grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
                         {tiendasQueCoinciden.map((s) => {
                             const suyas = prendasDe(s.id);
                             const destacadas = suyas.filter((p) => p.featured);
@@ -224,11 +224,22 @@ export default function Home({ currentZone, entrega }) {
                 <Titulo extra={<span className="text-[14px] text-gray-500">{prendas.length} prendas</span>}>
                     {buscando ? 'Resultados' : filtrando ? activos.map((a) => a[1]).join(' · ') : 'Todo el catálogo'}
                 </Titulo>
-                {prendas.length === 0 ? (
-                    <p className="py-20 text-center text-[15px] text-gray-500 bg-white rounded-2xl">{mensajeVacio}</p>
+                {prendas.length === 0 && estado === 'cargando' ? (
+                    // Mientras carga: tarjetas grises con brillo, del mismo tamaño que las reales
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-x-4 gap-y-7" aria-label={mensajeVacio} role="status">
+                        {Array.from({ length: 8 }, (_, i) => (
+                            <div key={i} className="space-y-2">
+                                <div className="esqueleto aspect-[4/5] rounded-xl" />
+                                <div className="esqueleto h-3.5 w-3/4 rounded" />
+                                <div className="esqueleto h-3.5 w-1/3 rounded" />
+                            </div>
+                        ))}
+                    </div>
+                ) : prendas.length === 0 ? (
+                    <p className="animate-fade-in py-20 text-center text-[15px] text-gray-500 bg-white rounded-2xl">{mensajeVacio}</p>
                 ) : (
                     <div className="space-y-8">
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-x-4 gap-y-7">
+                        <div className="escalonado grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-x-4 gap-y-7">
                             {prendas.slice(0, visibles).map((p) => <ProductCard key={p.id} product={p} />)}
                         </div>
                         {prendas.length > visibles && (

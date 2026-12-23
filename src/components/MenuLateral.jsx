@@ -81,14 +81,16 @@ export default function MenuLateral({ abierto, onCerrar }) {
                 {contenido}
             </aside>}
 
-            {abierto && (
-                <div className="lg:hidden fixed inset-0 z-50">
-                    <button className="absolute inset-0 bg-black/40" onClick={onCerrar} aria-label="Cerrar menú" />
-                    <aside className="absolute inset-y-0 left-0 w-[82%] max-w-[300px] bg-white overflow-y-auto shadow-2xl">
-                        {contenido}
-                    </aside>
-                </div>
-            )}
+            {/* Menú del teléfono: siempre montado para poder animar la entrada y la salida */}
+            <div className={`lg:hidden fixed inset-0 z-50 ${abierto ? '' : 'pointer-events-none'}`} inert={!abierto} aria-hidden={!abierto}>
+                <button
+                    className={`absolute inset-0 bg-black/40 active:scale-100 transition-opacity duration-300 ${abierto ? 'opacity-100' : 'opacity-0'}`}
+                    onClick={onCerrar} aria-label="Cerrar menú" tabIndex={abierto ? 0 : -1}
+                />
+                <aside className={`absolute inset-y-0 left-0 w-[82%] max-w-[300px] bg-white overflow-y-auto shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.3,1)] ${abierto ? 'translate-x-0' : '-translate-x-full'}`}>
+                    {contenido}
+                </aside>
+            </div>
         </>
     );
 }

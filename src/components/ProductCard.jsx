@@ -9,6 +9,7 @@ import ProductModal from './ProductModal';
 import { IconoCorazon } from './Iconos';
 import Precio from './Precio';
 import { stockTotal } from '../lib/datos';
+import { fotoSuave } from '../lib/suave';
 
 export default function ProductCard({ product }) {
     const { wishlist, toggleWishlist } = useCart();
@@ -27,7 +28,8 @@ export default function ProductCard({ product }) {
                     src={product.image}
                     alt={product.name}
                     loading="lazy"
-                    className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04] ${agotado ? 'opacity-50 grayscale' : ''}`}
+                    {...fotoSuave}
+                    className={`foto-suave w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04] ${agotado ? 'opacity-50 grayscale' : ''}`}
                 />
 
                 {/* SELLO: solo «Agotado», para no ensuciar el catálogo */}
